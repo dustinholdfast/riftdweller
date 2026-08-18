@@ -24,6 +24,8 @@ import { Label } from "@/components/ui/label";
 import { getCardPoolState, indexCards } from "@/lib/cardPool";
 import { useDeckStore } from "@/store/deckStore";
 
+type ReplaceAction = { kind: "new" } | { kind: "load"; id: string };
+
 export function DeckSwitcher() {
   const saved = useDeckStore((s) => s.saved);
   const activeSavedId = useDeckStore((s) => s.activeSavedId);
@@ -38,6 +40,9 @@ export function DeckSwitcher() {
   const [saveAsOpen, setSaveAsOpen] = useState(false);
   const [saveAsName, setSaveAsName] = useState("");
   const [deleteOpen, setDeleteOpen] = useState(false);
+  const [pendingReplace, setPendingReplace] = useState<ReplaceAction | null>(
+    null,
+  );
 
   const listed = useMemo(
     () =>
@@ -45,21 +50,44 @@ export function DeckSwitcher() {
     [saved],
   );
   const activeSaved = saved.find((d) => d.id === activeSavedId) ?? null;
+  const pendingLoadName =
+    pendingReplace?.kind === "load"
+      ? saved.find((d) => d.id === pendingReplace.id)?.name.trim() || "this deck"
+      : null;
+
+  function applyReplace(action: ReplaceAction) {
+    if (action.kind === "new") {
+      newDeck();
+      return;
+    }
+    const stored = saved.find((d) => d.id === action.id);
+    loadDeck(action.id, indexCards(getCardPoolState().cards));
+    toast.success(`Loaded ${stored?.name.trim() || "deck"}`);
+  }
+
+  function requestReplace(action: ReplaceAction) {
+    if (action.kind === "load" && action.id === activeSavedId && !dirty) {
+      return;
+    }
+    if (dirty) {
+      setPendingReplace(action);
+      return;
+    }
+    applyReplace(action);
+  }
 
   function handleNew() {
-    newDeck();
+    requestReplace({ kind: "new" });
+  }
+
+  function handleLoad(id: string) {
+    requestReplace({ kind: "load", id });
   }
 
   function handleSave() {
     saveDeck();
     const name = useDeckStore.getState().deck.name.trim() || "Untitled Deck";
     toast.success(`Saved ${name}`);
-  }
-
-  function handleLoad(id: string) {
-    const stored = saved.find((d) => d.id === id);
-    loadDeck(id, indexCards(getCardPoolState().cards));
-    toast.success(`Loaded ${stored?.name.trim() || "deck"}`);
   }
 
   function openSaveAs() {
@@ -186,6 +214,46 @@ export function DeckSwitcher() {
               <Button type="submit">Save</Button>
             </DialogFooter>
           </form>
+        </DialogContent>
+      </Dialog>
+
+      <Dialog
+        open={pendingReplace != null}
+        onOpenChange={(open) => {
+          if (!open) setPendingReplace(null);
+        }}
+      >
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Discard unsaved changes?</DialogTitle>
+            <DialogDescription>
+              {pendingReplace?.kind === "load"
+                ? `Loading ${pendingLoadName} replaces the current draft.`
+                : "Starting a new deck replaces the current draft."}{" "}
+              This cannot be undone.
+            </DialogDescription>
+          </DialogHeader>
+          <DialogFooter>
+            <Button
+              type="button"
+              variant="outline"
+              onClick={() => setPendingReplace(null)}
+            >
+              Cancel
+            </Button>
+            <Button
+              type="button"
+              variant="destructive"
+              onClick={() => {
+                if (!pendingReplace) return;
+                const action = pendingReplace;
+                setPendingReplace(null);
+                applyReplace(action);
+              }}
+            >
+              Discard
+            </Button>
+          </DialogFooter>
         </DialogContent>
       </Dialog>
 
