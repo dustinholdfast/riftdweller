@@ -7,6 +7,7 @@ import {
   useRef,
   useState,
 } from "react";
+import { usePathname } from "next/navigation";
 import { toast } from "sonner";
 import {
   BuilderHeader,
@@ -16,6 +17,7 @@ import { CardBrowser } from "@/components/builder/CardBrowser";
 import { CardPreview } from "@/components/builder/CardPreview";
 import { DeckPanel } from "@/components/builder/DeckPanel";
 import { DeckStats } from "@/components/builder/DeckStats";
+import { DirtyReplaceDialog } from "@/components/builder/DirtyReplaceDialog";
 import { EmptyState } from "@/components/builder/EmptyState";
 import { LegalityBanner } from "@/components/builder/LegalityBanner";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
@@ -25,6 +27,7 @@ import type { BrowserCommand } from "@/lib/browserCommand";
 import {
   countDrifted,
   getCachedMeta,
+  getCardPoolState,
   indexCards,
   isStale,
   loadCardPoolJoinable,
@@ -36,9 +39,19 @@ import {
   setRefreshing,
   type CardCacheMeta,
 } from "@/lib/cardPool";
+import { isHydratedDraftNonEmpty } from "@/lib/deck";
+import { newId } from "@/lib/id";
+import {
+  decodeShare,
+  encodedFromShareHash,
+  hrefWithoutShareHash,
+  payloadToStoredDeck,
+  shouldConsumeShareHash,
+} from "@/lib/share";
 import { useCollectionStore } from "@/store/collectionStore";
 import { capture, toastUndo, useDeckStore } from "@/store/deckStore";
 import type { Card } from "@/types/card";
+import type { StoredDeck } from "@/types/deck";
 
 type MobilePane = "browse" | "deck" | "stats";
 
@@ -47,6 +60,7 @@ export function BuilderShell() {
   const addCard = useDeckStore((s) => s.addCard);
   const setChosenChampion = useDeckStore((s) => s.setChosenChampion);
   const mdUp = useMediaQuery("(min-width: 768px)");
+  const pathname = usePathname();
 
   const [fatal, setFatal] = useState<unknown>(null);
   const [progress, setProgress] = useState<{ n: number; total: number } | null>(
@@ -57,8 +71,86 @@ export function BuilderShell() {
   const [preview, setPreview] = useState<Card | null>(null);
   const [pane, setPane] = useState<MobilePane>("browse");
   const [intent, setIntent] = useState<BrowserCommand | null>(null);
+  const [pendingShare, setPendingShare] = useState<StoredDeck | null>(null);
   const shellRef = useRef<HTMLDivElement>(null);
   const chromeRef = useRef<HTMLDivElement>(null);
+  const bootHydratedRef = useRef(false);
+  const pendingHashRef = useRef<string | null>(null);
+  const inFlightHashRef = useRef<string | null>(null);
+
+  const stripShareHash = useCallback(() => {
+    if (typeof window === "undefined") return;
+    if (!window.location.hash.startsWith("#d=")) return;
+    history.replaceState(
+      null,
+      "",
+      hrefWithoutShareHash(
+        window.location.pathname,
+        window.location.search,
+        window.location.hash,
+      ),
+    );
+  }, []);
+
+  const finishShareConsume = useCallback(() => {
+    inFlightHashRef.current = null;
+    pendingHashRef.current = null;
+    stripShareHash();
+  }, [stripShareHash]);
+
+  const applySharedDeck = useCallback(
+    (stored: StoredDeck) => {
+      const index = indexCards(getCardPoolState().cards);
+      if (index.byId.size === 0) return;
+      capture("Loaded shared deck");
+      useDeckStore.getState().applyStored(stored, index, { dirty: true });
+      toastUndo("Loaded shared deck");
+      setPendingShare(null);
+      finishShareConsume();
+    },
+    [finishShareConsume],
+  );
+
+  const consumeShareHash = useCallback(() => {
+    if (typeof window === "undefined") return;
+    const hash = pendingHashRef.current ?? window.location.hash;
+    if (!shouldConsumeShareHash(window.location.pathname, hash)) return;
+    if (!getCardPoolState().ready) return;
+    if (!bootHydratedRef.current) return;
+    const index = indexCards(getCardPoolState().cards);
+    if (index.byId.size === 0) return;
+    if (inFlightHashRef.current === hash) return;
+
+    const encoded = encodedFromShareHash(hash);
+    if (encoded == null) {
+      finishShareConsume();
+      return;
+    }
+
+    let payload;
+    try {
+      payload = decodeShare(encoded);
+    } catch {
+      toast.error("Couldn't read share link.");
+      finishShareConsume();
+      return;
+    }
+
+    inFlightHashRef.current = hash;
+    const stored = payloadToStoredDeck(
+      payload,
+      newId(),
+      new Date().toISOString(),
+    );
+    if (isHydratedDraftNonEmpty(useDeckStore.getState().deck)) {
+      setPendingShare(stored);
+      return;
+    }
+    applySharedDeck(stored);
+  }, [applySharedDeck, finishShareConsume]);
+
+  const consumeShareHashRef = useRef(consumeShareHash);
+  consumeShareHashRef.current = consumeShareHash;
 
   useLayoutEffect(() => {
     const chrome = chromeRef.current;
@@ -74,6 +166,7 @@ export function BuilderShell() {
   }, [ready]);
 
   useEffect(() => {
+    pendingHashRef.current = window.location.hash;
     let cancelled = false;
     (async () => {
       const cached = await peekCardPool();
@@ -85,6 +178,8 @@ export function BuilderShell() {
         useCollectionStore.getState().hydrateFromStorage(cachedIndex);
         markSessionBooted();
         setReady(true);
+        bootHydratedRef.current = true;
+        if (!cancelled) consumeShareHashRef.current();
         setCacheMeta(getCachedMeta(cached));
         const stale = isStale(cached) || (await countDrifted(cached.totalCount));
         if (!cancelled && stale) {
@@ -146,6 +241,8 @@ export function BuilderShell() {
           useCollectionStore.getState().hydrateFromStorage(firstIndex);
           markSessionBooted();
           setReady(true);
+          bootHydratedRef.current = true;
+          if (!cancelled) consumeShareHashRef.current();
           const rec = await peekCardPool();
           if (rec) setCacheMeta(getCachedMeta(rec));
         } catch (e) {
@@ -176,6 +273,8 @@ export function BuilderShell() {
       useCollectionStore.getState().hydrateFromStorage(retryIndex);
       markSessionBooted();
       setReady(true);
+      bootHydratedRef.current = true;
+      consumeShareHash();
       const rec = await peekCardPool();
       if (rec) setCacheMeta(getCachedMeta(rec));
     } catch (e) {
@@ -184,7 +283,22 @@ export function BuilderShell() {
       setBlocking(false);
       setProgress(null);
     }
-  }, []);
+  }, [consumeShareHash]);
+
+  useEffect(() => {
+    function onHashChange() {
+      pendingHashRef.current = window.location.hash;
+      consumeShareHash();
+    }
+    window.addEventListener("hashchange", onHashChange);
+    return () => window.removeEventListener("hashchange", onHashChange);
+  }, [consumeShareHash]);
+
+  useEffect(() => {
+    if (pathname !== "/" || !ready) return;
+    pendingHashRef.current = window.location.hash;
+    consumeShareHash();
+  }, [pathname, ready, consumeShareHash]);
 
   const handleRefresh = useCallback(async () => {
     setRefreshing(true);
@@ -337,6 +451,22 @@ export function BuilderShell() {
           if (!open) setPreview(null);
         }}
         onAdd={(card) => handleAdd(card, false)}
+      />
+      <DirtyReplaceDialog
+        open={pendingShare != null}
+        onOpenChange={(open) => {
+          if (!open) {
+            setPendingShare(null);
+            finishShareConsume();
+          }
+        }}
+        title="Replace the current list?"
+        description="You can Undo once from the toast."
+        confirmLabel="Replace"
+        onConfirm={() => {
+          if (!pendingShare) return;
+          applySharedDeck(pendingShare);
+        }}
       />
     </div>
   );

@@ -4,6 +4,7 @@ import { emptyDeck } from "@/lib/deck";
 import { toJson, toText } from "@/lib/export";
 import {
   applyLeftoverPick,
+  formatImportCandidateLabel,
   isHydratedDeckExport,
   parseDeckJson,
   parseDeckText,
@@ -296,6 +297,37 @@ describe("applyLeftoverPick", () => {
       altarToUnity.id,
     );
     expect(bfs.battlefieldIds).toEqual([altarToUnity.id]);
+  });
+
+  it("labels candidates as name (SET #collector[ variant]) and drops the leftover after a pick", () => {
+    const parsed = parseDeckText(
+      "3 Jinx, Demolitionist\n2 Siphon Power",
+      testIndex(),
+      NOW,
+    );
+    const leftover = parsed.leftovers[0];
+    expect(leftover?.reason).toBe("ambiguous");
+    expect(leftover?.candidates?.[0]).toBeDefined();
+    if (!leftover?.candidates?.[0]) return;
+
+    expect(
+      formatImportCandidateLabel(leftover, leftover.candidates[0], testIndex()),
+    ).toBe("Jinx, Demolitionist (OGN #30)");
+    expect(
+      formatImportCandidateLabel(
+        leftover,
+        { id: jinxAlt.id, set_id: "OGN", variant: "a" },
+        testIndex(),
+      ),
+    ).toBe("Jinx, Demolitionist (OGN #30 a)");
+
+    const stored = applyLeftoverPick(parsed.stored, leftover, jinxDemoOgn.id);
+    const leftovers = parsed.leftovers.filter((row) => row !== leftover);
+    expect(leftovers).toEqual([]);
+    expect(stored.main).toEqual([
+      { cardId: siphonPower.id, quantity: 2 },
+      { cardId: jinxDemoOgn.id, quantity: 3 },
+    ]);
   });
 });
 

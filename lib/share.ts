@@ -168,3 +168,23 @@ export function shareHref(encoded: string): string {
   const origin = typeof window !== "undefined" ? window.location.origin : "";
   return `${origin}/#d=${encoded}`;
 }
+
+export function encodedFromShareHash(hash: string): string | null {
+  if (!hash.startsWith("#d=")) return null;
+  const encoded = hash.slice(3);
+  return encoded === "" ? null : encoded;
+}
+
+/** Only `/#d=` is valid. `/collection#d=` and other hashes are ignored. */
+export function shouldConsumeShareHash(pathname: string, hash: string): boolean {
+  return pathname === "/" && hash.startsWith("#d=");
+}
+
+export function hrefWithoutShareHash(
+  pathname: string,
+  search: string,
+  hash: string,
+): string {
+  if (!hash.startsWith("#d=")) return `${pathname}${search}${hash}`;
+  return `${pathname}${search}` || "/";
+}

@@ -239,6 +239,19 @@ function nameBySection(section: ImportSection): "main" | "runes" | "bf" | "slot"
   return "slot";
 }
 
+/** `name (SET #collector[ variant])` for the Import reprint picker. */
+export function formatImportCandidateLabel(
+  leftover: ImportLeftover,
+  candidate: { id: string; set_id: string; variant: string },
+  index: CardIndex,
+): string {
+  const card = index.byId.get(candidate.id);
+  const name = leftover.name ?? card?.name ?? candidate.id;
+  const collector = card?.collector_number ?? "";
+  const variant = candidate.variant ? ` ${candidate.variant}` : "";
+  return `${name} (${candidate.set_id} #${collector}${variant})`;
+}
+
 /** Apply a picker choice. Mutates a copy via the merge table; caller drops the leftover. */
 export function applyLeftoverPick(
   stored: StoredDeck,

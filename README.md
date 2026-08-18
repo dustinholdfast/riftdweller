@@ -67,7 +67,9 @@ The binder is stored in `localStorage` under `riftdweller:collection:v1`. **Clea
 - **JSON** — the full hydrated deck (cards, quantities, notes).
 - **Text** — one `qty<space>name` line per entry, e.g. `3 Jinx, Demolitionist`.
 
-There is no share URL in this version.
+**Import** pastes that same text list (or a JSON export). Reprint names such as `Jinx, Demolitionist` need a printing pick (OGN vs VEN). Collection lines with `(SET #)` will not resolve.
+
+**Share** copies a `/#d=` link. Anyone with the link can load the list in their browser after the card pool is ready. It is not saved to Decks until you Save. Opening `/collection#d=` is ignored.
 
 ## Offline
 

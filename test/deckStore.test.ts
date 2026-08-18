@@ -2,9 +2,11 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { toast } from "sonner";
 import { indexCards } from "@/lib/cardPool";
 import { mainSlotsRemaining } from "@/lib/deck";
+import { parseDeckText } from "@/lib/import";
 import { toStoredDeck } from "@/lib/storage";
 import {
   cancelDraftAutosave,
+  capture,
   clearUndoSlot,
   useDeckStore,
 } from "@/store/deckStore";
@@ -265,6 +267,29 @@ describe("useDeckStore undo slot", () => {
     );
     expect(useDeckStore.getState().deck.main).toEqual([]);
     message.mockRestore();
+  });
+
+  it("import apply captures before applyStored so undo restores the previous deck", () => {
+    useDeckStore.getState().setLegend(looseCannon);
+    const parsed = parseDeckText(
+      "// Rune Deck\n6 Fury Rune",
+      index,
+      "2026-08-18T00:00:00.000Z",
+    );
+    capture("Imported list");
+    useDeckStore.getState().applyStored(parsed.stored, index);
+
+    const imported = useDeckStore.getState();
+    expect(imported.deck.runes[0]?.quantity).toBe(6);
+    expect(imported.deck.legend).toBeNull();
+    expect(imported.dirty).toBe(true);
+    expect(imported.saved).toEqual([]);
+
+    expect(useDeckStore.getState().undo(index)).toBe(true);
+    const restored = useDeckStore.getState();
+    expect(restored.deck.legend?.id).toBe(looseCannon.id);
+    expect(restored.deck.runes).toEqual([]);
+    expect(restored.deck.id).toBe("test-deck");
   });
 
   it("applyStored defaults dirty to true and accepts dirty: false", () => {

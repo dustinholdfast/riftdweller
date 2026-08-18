@@ -39,6 +39,17 @@ export function emptyDeck(name = "Untitled Deck"): Deck {
   };
 }
 
+/** Import/share confirm predicate — any zone card, not `dirty` or notes. */
+export function isHydratedDraftNonEmpty(deck: Deck): boolean {
+  return Boolean(
+    deck.legend ||
+      deck.chosenChampion ||
+      deck.main.length ||
+      deck.runes.length ||
+      deck.battlefields.length,
+  );
+}
+
 export function mainCountForLimit(
   deck: Deck,
   chosenCountsTowardMain = CHOSEN_COUNTS_TOWARD_MAIN,

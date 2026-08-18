@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { stubCard } from "@/lib/card";
-import { emptyDeck } from "@/lib/deck";
+import { emptyDeck, isHydratedDraftNonEmpty } from "@/lib/deck";
 import {
   SHARE_HARD_MAX,
   SHARE_SOFT_MAX,
@@ -8,8 +8,11 @@ import {
   deckToSharePayload,
   encodeShare,
   encodeShareChecked,
+  encodedFromShareHash,
+  hrefWithoutShareHash,
   payloadToStoredDeck,
   shareHref,
+  shouldConsumeShareHash,
   type SharePayloadV1,
 } from "@/lib/share";
 import {
@@ -122,6 +125,59 @@ describe("shareHref", () => {
     expect(href).toBe(`${window.location.origin}/#d=v1.abc`);
     expect(url.pathname).not.toBe("/collection");
     expect(href).not.toContain("/collection");
+  });
+});
+
+describe("share hash consume helpers", () => {
+  it("reads #d= only on / and strips it from the href", () => {
+    expect(encodedFromShareHash("#d=v1.abc")).toBe("v1.abc");
+    expect(encodedFromShareHash("#d=")).toBeNull();
+    expect(encodedFromShareHash("#foo")).toBeNull();
+    expect(shouldConsumeShareHash("/", "#d=v1.abc")).toBe(true);
+    expect(shouldConsumeShareHash("/collection", "#d=v1.abc")).toBe(false);
+    expect(shouldConsumeShareHash("/", "#other")).toBe(false);
+    expect(hrefWithoutShareHash("/", "", "#d=v1.abc")).toBe("/");
+    expect(hrefWithoutShareHash("/", "?x=1", "#d=v1.abc")).toBe("/?x=1");
+    expect(hrefWithoutShareHash("/collection", "", "#d=v1.abc")).toBe(
+      "/collection",
+    );
+    expect(hrefWithoutShareHash("/", "", "#other")).toBe("/#other");
+  });
+});
+
+describe("isHydratedDraftNonEmpty", () => {
+  it("ignores notes and empty zones; any zone card is non-empty", () => {
+    expect(isHydratedDraftNonEmpty(emptyDeck())).toBe(false);
+    expect(
+      isHydratedDraftNonEmpty({ ...emptyDeck(), notes: "only notes" }),
+    ).toBe(false);
+    expect(
+      isHydratedDraftNonEmpty({ ...emptyDeck(), legend: looseCannon }),
+    ).toBe(true);
+    expect(
+      isHydratedDraftNonEmpty({
+        ...emptyDeck(),
+        chosenChampion: jinxRebel,
+      }),
+    ).toBe(true);
+    expect(
+      isHydratedDraftNonEmpty({
+        ...emptyDeck(),
+        main: [{ card: siphonPower, quantity: 1 }],
+      }),
+    ).toBe(true);
+    expect(
+      isHydratedDraftNonEmpty({
+        ...emptyDeck(),
+        runes: [{ card: furyRune, quantity: 1 }],
+      }),
+    ).toBe(true);
+    expect(
+      isHydratedDraftNonEmpty({
+        ...emptyDeck(),
+        battlefields: [altarToUnity],
+      }),
+    ).toBe(true);
   });
 });
 
