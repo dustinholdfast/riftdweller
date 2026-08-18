@@ -9,6 +9,26 @@ export const DOMAINS = [
   "order",
 ] as const;
 
+export const DOMAIN_HEX: Record<string, string> = {
+  fury: "#e11d48",
+  calm: "#22c55e",
+  mind: "#3b82f6",
+  body: "#f97316",
+  chaos: "#a855f7",
+  order: "#eab308",
+  colorless: "#94a3b8",
+};
+
+export function domainColor(domain: string): string {
+  return DOMAIN_HEX[normalizeDomain(domain)] ?? DOMAIN_HEX.colorless;
+}
+
+/** First non-colorless domain, else Colorless. */
+export function primaryDomain(card: Card): string {
+  const hit = card.domains.find((d) => normalizeDomain(d) !== "colorless");
+  return hit ?? card.domains[0] ?? "Colorless";
+}
+
 export function normalizeDomain(s: string): string {
   return s.trim().toLowerCase();
 }

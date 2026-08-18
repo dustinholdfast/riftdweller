@@ -62,6 +62,22 @@ export function resetCardPoolState(): void {
   for (const listener of poolListeners) listener();
 }
 
+export function setPool(cards: Card[]): void {
+  setCardPoolState({ cards });
+}
+
+export function setReady(ready: boolean): void {
+  setCardPoolState({ ready });
+}
+
+export function setRefreshing(refreshing: boolean): void {
+  setCardPoolState({ refreshing });
+}
+
+export function setBlocking(blocking: boolean): void {
+  setCardPoolState({ blocking });
+}
+
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null && !Array.isArray(value);
 }
