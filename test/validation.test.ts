@@ -7,7 +7,11 @@ import {
   mainProgressLabel,
   mainSlotsRemaining,
 } from "@/lib/deck";
-import { bannerState, validateDeck } from "@/lib/validation";
+import {
+  ACTIONABLE_WARNING_CODES,
+  bannerState,
+  validateDeck,
+} from "@/lib/validation";
 import {
   CHOSEN_COUNTS_TOWARD_MAIN,
   type ValidationIssue,
@@ -342,5 +346,26 @@ describe("deck 40-count helpers", () => {
     const result = validateDeck(deck);
     expect(codes(result.issues)).toContain("domain-identity");
     expect(codes(result.issues)).not.toContain("copy-limit-main");
+  });
+});
+
+describe("owned-short banner wiring", () => {
+  it("treats owned-short as an actionable warning without failing isLegal", () => {
+    expect(ACTIONABLE_WARNING_CODES.has("owned-short")).toBe(true);
+    const legal = validateDeck(happyPathDeck());
+    expect(legal.isLegal).toBe(true);
+    const merged = {
+      ...legal,
+      issues: [
+        ...legal.issues,
+        {
+          code: "owned-short",
+          severity: "warning" as const,
+          message: "Own 1 Fury Rune; deck uses 12.",
+        },
+      ],
+    };
+    expect(bannerState(merged)).toBe("warning");
+    expect(merged.isLegal).toBe(true);
   });
 });

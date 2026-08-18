@@ -24,6 +24,7 @@ export function DeckRow({
   onCrown,
   landscape = false,
   crowned = false,
+  ownedCount,
 }: {
   card: Card;
   quantity?: number;
@@ -34,6 +35,7 @@ export function DeckRow({
   onCrown?: () => void;
   landscape?: boolean;
   crowned?: boolean;
+  ownedCount?: number;
 }) {
   const src = card.image_thumb?.small ?? card.image_thumb?.medium ?? card.image;
   const domain = primaryDomain(card);
@@ -85,7 +87,11 @@ export function DeckRow({
       role="group"
       tabIndex={0}
       aria-label={
-        quantity != null ? `${card.name}, ${quantity}` : card.name
+        ownedCount != null && quantity != null
+          ? `${card.name}, ${ownedCount} owned, ${quantity} in deck`
+          : quantity != null
+            ? `${card.name}, ${quantity}`
+            : card.name
       }
       onKeyDown={handleKeyDown}
       className="flex items-center gap-2 rounded-md outline-none focus-visible:ring-2 focus-visible:ring-ring"
@@ -114,6 +120,16 @@ export function DeckRow({
           {card.stats?.energy != null ? ` · ${card.stats.energy}` : ""}
         </div>
       </div>
+      {ownedCount != null && !showQty ? (
+        <span
+          className={cn(
+            "min-w-[2.5rem] text-center text-sm tabular-nums",
+            ownedCount < 1 && "text-amber-500",
+          )}
+        >
+          {ownedCount}/1
+        </span>
+      ) : null}
       {showQty ? (
         <div className="flex items-center gap-0.5">
           <Button
@@ -126,8 +142,18 @@ export function DeckRow({
           >
             <Minus />
           </Button>
-          <span className="w-5 text-center text-sm tabular-nums">
-            {quantity}
+          <span
+            className={cn(
+              "min-w-[2.5rem] text-center text-sm tabular-nums",
+              ownedCount != null &&
+                quantity != null &&
+                ownedCount < quantity &&
+                "text-amber-500",
+            )}
+          >
+            {ownedCount != null && quantity != null
+              ? `${ownedCount}/${quantity}`
+              : quantity}
           </span>
           <Button
             type="button"

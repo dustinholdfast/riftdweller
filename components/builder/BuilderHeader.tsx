@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { Download, RefreshCw } from "lucide-react";
 import { DeckSwitcher } from "@/components/builder/DeckSwitcher";
 import { ExportModal } from "@/components/builder/ExportModal";
+import { SiteNav } from "@/components/SiteNav";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -33,7 +34,7 @@ export function BuilderHeader({
   return (
     <header className="border-b bg-background/95 backdrop-blur">
       <div className="mx-auto flex w-full max-w-[1600px] flex-wrap items-center gap-2 px-4 py-2">
-        <h1 className="text-lg font-semibold tracking-tight">Riftdweller</h1>
+        <SiteNav />
         <Separator orientation="vertical" className="hidden h-5 sm:block" />
         <Input
           value={name}

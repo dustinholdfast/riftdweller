@@ -1,9 +1,11 @@
 import { stubCard } from "@/lib/card";
 import type { Card } from "@/types/card";
+import type { StoredCollection } from "@/types/collection";
 import type { CardIndex, Deck, StoredDeck } from "@/types/deck";
 
 export const SAVED_DECKS_KEY = "riftdweller:decks:v1";
 export const DRAFT_KEY = "riftdweller:draft:v1";
+export const COLLECTION_KEY = "riftdweller:collection:v1";
 
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null && !Array.isArray(value);
@@ -132,5 +134,58 @@ export function writeDraft(deck: StoredDeck): void {
     store.setItem(DRAFT_KEY, JSON.stringify(deck));
   } catch {
     // quota / private mode
+  }
+}
+
+export type CollectionRead =
+  | { status: "ok"; value: StoredCollection }
+  | { status: "missing" }
+  | { status: "corrupt" }
+  | { status: "unsupported"; raw: string };
+
+export function isStoredCollection(value: unknown): value is StoredCollection {
+  if (!isRecord(value)) return false;
+  if (value.schemaVersion !== 1) return false;
+  if (typeof value.updatedAt !== "string") return false;
+  if (!Array.isArray(value.owned)) return false;
+  return value.owned.every((entry) => {
+    if (!isRecord(entry)) return false;
+    if (typeof entry.cardId !== "string") return false;
+    if (typeof entry.quantity !== "number") return false;
+    return (
+      Number.isFinite(entry.quantity) &&
+      Number.isInteger(entry.quantity) &&
+      entry.quantity >= 1
+    );
+  });
+}
+
+export function readCollection(): CollectionRead {
+  const raw = localStore()?.getItem(COLLECTION_KEY);
+  if (!raw) return { status: "missing" };
+  try {
+    const parsed: unknown = JSON.parse(raw);
+    if (isStoredCollection(parsed)) return { status: "ok", value: parsed };
+    if (
+      isRecord(parsed) &&
+      typeof parsed.schemaVersion === "number" &&
+      parsed.schemaVersion !== 1
+    ) {
+      return { status: "unsupported", raw };
+    }
+    return { status: "corrupt" };
+  } catch {
+    return { status: "corrupt" };
+  }
+}
+
+export function writeCollection(col: StoredCollection): boolean {
+  const store = localStore();
+  if (!store) return false;
+  try {
+    store.setItem(COLLECTION_KEY, JSON.stringify(col));
+    return true;
+  } catch {
+    return false;
   }
 }

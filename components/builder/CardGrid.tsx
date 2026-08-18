@@ -1,19 +1,44 @@
 "use client";
 
+import { useLayoutEffect, useRef } from "react";
+import { useVirtualizer } from "@tanstack/react-virtual";
 import { CardTile } from "@/components/builder/CardTile";
+import { useGridColumns } from "@/hooks/useGridColumns";
 import type { Card } from "@/types/card";
+
+const ROW_ESTIMATE = 360;
+const OVERSCAN = 5;
 
 export function CardGrid({
   cards,
   onAdd,
   onPreview,
   onSetChampion,
+  ownedMode,
+  showStepper = false,
 }: {
   cards: Card[];
-  onAdd: (card: Card, shift: boolean) => void;
+  onAdd?: (card: Card, shift: boolean) => void;
   onPreview: (card: Card) => void;
-  onSetChampion: (card: Card) => void;
+  onSetChampion?: (card: Card) => void;
+  ownedMode?: "name" | "id";
+  showStepper?: boolean;
 }) {
+  const columns = useGridColumns();
+  const scrollRef = useRef<HTMLDivElement>(null);
+  const rowCount = cards.length === 0 ? 0 : Math.ceil(cards.length / columns);
+
+  const virtualizer = useVirtualizer({
+    count: rowCount,
+    getScrollElement: () => scrollRef.current,
+    estimateSize: () => ROW_ESTIMATE,
+    overscan: OVERSCAN,
+  });
+
+  useLayoutEffect(() => {
+    virtualizer.measure();
+  }, [columns, cards.length, showStepper, virtualizer]);
+
   if (cards.length === 0) {
     return (
       <p className="py-10 text-center text-sm text-muted-foreground">
@@ -23,16 +48,42 @@ export function CardGrid({
   }
 
   return (
-    <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 sm:gap-3 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
-      {cards.map((card) => (
-        <CardTile
-          key={card.id}
-          card={card}
-          onAdd={onAdd}
-          onPreview={onPreview}
-          onSetChampion={onSetChampion}
-        />
-      ))}
+    <div
+      ref={scrollRef}
+      className="min-h-[24rem] max-h-[calc(100dvh-var(--builder-chrome,8rem)-10rem)] overflow-y-auto"
+    >
+      <div
+        className="relative w-full"
+        style={{ height: virtualizer.getTotalSize() }}
+      >
+        {virtualizer.getVirtualItems().map((row) => {
+          const start = row.index * columns;
+          const slice = cards.slice(start, start + columns);
+          return (
+            <div
+              key={row.key}
+              data-index={row.index}
+              ref={virtualizer.measureElement}
+              className="absolute top-0 left-0 w-full pb-2 sm:pb-3"
+              style={{ transform: `translateY(${row.start}px)` }}
+            >
+              <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 sm:gap-3 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+                {slice.map((card) => (
+                  <CardTile
+                    key={card.id}
+                    card={card}
+                    onAdd={onAdd}
+                    onPreview={onPreview}
+                    onSetChampion={onSetChampion}
+                    ownedMode={ownedMode}
+                    showStepper={showStepper}
+                  />
+                ))}
+              </div>
+            </div>
+          );
+        })}
+      </div>
     </div>
   );
 }

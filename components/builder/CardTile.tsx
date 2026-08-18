@@ -2,35 +2,57 @@
 
 /* eslint-disable @next/next/no-img-element */
 
-import { useEffect, useRef } from "react";
-import { Crown, Search } from "lucide-react";
+import { memo, useEffect, useRef } from "react";
+import { Crown, Minus, Plus, Search } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import {
-  Tooltip,
-  TooltipContent,
-  TooltipTrigger,
-} from "@/components/ui/tooltip";
 import { domainColor, primaryDomain } from "@/lib/domain";
+import { useCollectionStore } from "@/store/collectionStore";
 import type { Card } from "@/types/card";
 
 const LONG_PRESS_MS = 450;
 
-export function CardTile({
+export const CardTile = memo(function CardTile({
   card,
   onAdd,
   onPreview,
   onSetChampion,
+  ownedQty: ownedQtyProp,
+  ownedMode,
+  showStepper = false,
+  onIncrement,
+  onDecrement,
 }: {
   card: Card;
-  onAdd: (card: Card, shift: boolean) => void;
+  onAdd?: (card: Card, shift: boolean) => void;
   onPreview: (card: Card) => void;
-  onSetChampion: (card: Card) => void;
+  onSetChampion?: (card: Card) => void;
+  ownedQty?: number;
+  ownedMode?: "name" | "id";
+  showStepper?: boolean;
+  onIncrement?: (shift: boolean) => void;
+  onDecrement?: () => void;
 }) {
   const timer = useRef<number | null>(null);
   const didLongPress = useRef(false);
   const src = card.image_thumb?.medium ?? card.image;
   const domain = primaryDomain(card);
+  const storeQty = useCollectionStore((s) => {
+    if (ownedQtyProp != null) return ownedQtyProp;
+    if (ownedMode === "id") return s.index.byId.get(card.id) ?? 0;
+    if (ownedMode === "name") {
+      return s.isTracking ? s.ownedByName(card.name) : undefined;
+    }
+    return undefined;
+  });
+  const increment = useCollectionStore((s) => s.increment);
+  const decrement = useCollectionStore((s) => s.decrement);
+  const ownedQty = ownedQtyProp ?? storeQty;
+  const bump =
+    onIncrement ??
+    (showStepper ? (shift: boolean) => increment(card.id, shift ? 3 : 1) : undefined);
+  const drop =
+    onDecrement ?? (showStepper ? () => decrement(card.id) : undefined);
 
   function clearTimer() {
     if (timer.current != null) {
@@ -48,37 +70,54 @@ export function CardTile({
     };
   }, []);
 
+  const addable = onAdd != null;
+  const pointerHandlers = {
+    onPointerDown: () => {
+      didLongPress.current = false;
+      clearTimer();
+      timer.current = window.setTimeout(() => {
+        didLongPress.current = true;
+        onPreview(card);
+      }, LONG_PRESS_MS);
+    },
+    onPointerUp: clearTimer,
+    onPointerLeave: clearTimer,
+    onPointerCancel: clearTimer,
+  };
+
   return (
     <article className="group relative overflow-hidden rounded-lg border bg-card text-left shadow-sm">
       <div
-        role="button"
-        tabIndex={0}
-        aria-label={`Add ${card.name}`}
-        className="cursor-pointer outline-none transition hover:ring-2 hover:ring-ring focus-visible:ring-2 focus-visible:ring-ring"
-        onClick={(e) => {
-          if (didLongPress.current) {
-            didLongPress.current = false;
-            return;
-          }
-          onAdd(card, e.shiftKey);
-        }}
-        onKeyDown={(e) => {
-          if (e.key === "Enter" || e.key === " ") {
-            e.preventDefault();
-            onAdd(card, e.shiftKey);
-          }
-        }}
-        onPointerDown={() => {
-          didLongPress.current = false;
-          clearTimer();
-          timer.current = window.setTimeout(() => {
-            didLongPress.current = true;
-            onPreview(card);
-          }, LONG_PRESS_MS);
-        }}
-        onPointerUp={clearTimer}
-        onPointerLeave={clearTimer}
-        onPointerCancel={clearTimer}
+        role={addable ? "button" : undefined}
+        tabIndex={addable ? 0 : undefined}
+        aria-label={addable ? `Add ${card.name}` : undefined}
+        className={
+          addable
+            ? "cursor-pointer outline-none transition hover:ring-2 hover:ring-ring focus-visible:ring-2 focus-visible:ring-ring"
+            : undefined
+        }
+        onClick={
+          addable
+            ? (e) => {
+                if (didLongPress.current) {
+                  didLongPress.current = false;
+                  return;
+                }
+                onAdd(card, e.shiftKey);
+              }
+            : undefined
+        }
+        onKeyDown={
+          addable
+            ? (e) => {
+                if (e.key === "Enter" || e.key === " ") {
+                  e.preventDefault();
+                  onAdd(card, e.shiftKey);
+                }
+              }
+            : undefined
+        }
+        {...pointerHandlers}
       >
         <div className="relative aspect-[5/7] bg-muted">
           {src ? (
@@ -119,9 +158,20 @@ export function CardTile({
             style={{ backgroundColor: domainColor(domain) }}
             title={domain}
           />
-          <div className="min-w-0">
-            <div className="truncate text-sm leading-tight font-medium">
-              {card.name}
+          <div className="min-w-0 flex-1">
+            <div className="flex items-center gap-1">
+              <div className="truncate text-sm leading-tight font-medium">
+                {card.name}
+              </div>
+              {ownedQty != null && ownedQty > 0 && !showStepper ? (
+                <Badge
+                  variant="secondary"
+                  className="shrink-0"
+                  title={`Own ${ownedQty}`}
+                >
+                  {ownedQty}
+                </Badge>
+              ) : null}
             </div>
             <div className="truncate text-xs text-muted-foreground">
               {card.type ?? "—"} · {card.set_id}
@@ -130,39 +180,58 @@ export function CardTile({
         </div>
       </div>
       <div className="pointer-events-none absolute inset-x-0 top-0 aspect-[5/7]">
-        {card.type === "Unit" ? (
-          <Tooltip>
-            <TooltipTrigger asChild>
-              <Button
-                type="button"
-                size="icon-xs"
-                variant="secondary"
-                className="pointer-events-none absolute bottom-1 left-1 z-10 opacity-0 transition group-focus-within:pointer-events-auto group-focus-within:opacity-100 group-hover:pointer-events-auto group-hover:opacity-100 [@media(hover:none)]:pointer-events-auto [@media(hover:none)]:opacity-100"
-                onClick={() => onSetChampion(card)}
-                aria-label={`Set ${card.name} as Chosen Champion`}
-              >
-                <Crown />
-              </Button>
-            </TooltipTrigger>
-            <TooltipContent>Set as Chosen Champion</TooltipContent>
-          </Tooltip>
+        {card.type === "Unit" && onSetChampion ? (
+          <Button
+            type="button"
+            size="icon-xs"
+            variant="secondary"
+            title="Set as Chosen Champion"
+            className="pointer-events-none absolute bottom-1 left-1 z-10 opacity-0 transition group-focus-within:pointer-events-auto group-focus-within:opacity-100 group-hover:pointer-events-auto group-hover:opacity-100 [@media(hover:none)]:pointer-events-auto [@media(hover:none)]:opacity-100"
+            onClick={() => onSetChampion(card)}
+            aria-label={`Set ${card.name} as Chosen Champion`}
+          >
+            <Crown />
+          </Button>
         ) : null}
-        <Tooltip>
-          <TooltipTrigger asChild>
-            <Button
-              type="button"
-              size="icon-xs"
-              variant="secondary"
-              className="pointer-events-auto absolute right-1 bottom-1 z-10 opacity-0 transition group-focus-within:opacity-100 group-hover:opacity-100"
-              onClick={() => onPreview(card)}
-              aria-label={`Preview ${card.name}`}
-            >
-              <Search />
-            </Button>
-          </TooltipTrigger>
-          <TooltipContent>Preview</TooltipContent>
-        </Tooltip>
+        <Button
+          type="button"
+          size="icon-xs"
+          variant="secondary"
+          title="Preview"
+          className="pointer-events-auto absolute right-1 bottom-1 z-10 opacity-0 transition group-focus-within:opacity-100 group-hover:opacity-100"
+          onClick={() => onPreview(card)}
+          aria-label={`Preview ${card.name}`}
+        >
+          <Search />
+        </Button>
       </div>
+      {showStepper || bump || drop ? (
+        <div className="flex items-center justify-center gap-1 border-t px-2 py-1.5">
+          <Button
+            type="button"
+            size="icon-xs"
+            variant="outline"
+            onClick={drop}
+            disabled={!drop}
+            aria-label={`Decrease owned ${card.name}`}
+          >
+            <Minus />
+          </Button>
+          <span className="min-w-6 text-center text-sm tabular-nums">
+            {ownedQty ?? 0}
+          </span>
+          <Button
+            type="button"
+            size="icon-xs"
+            variant="outline"
+            onClick={(e) => bump?.(e.shiftKey)}
+            disabled={!bump}
+            aria-label={`Increase owned ${card.name}`}
+          >
+            <Plus />
+          </Button>
+        </div>
+      ) : null}
     </article>
   );
-}
+});

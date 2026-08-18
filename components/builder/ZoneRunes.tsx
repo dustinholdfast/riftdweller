@@ -4,6 +4,7 @@ import { Hexagon } from "lucide-react";
 import { toast } from "sonner";
 import { DeckRow } from "@/components/builder/DeckRow";
 import { domainColor, primaryDomain } from "@/lib/domain";
+import { useCollectionStore } from "@/store/collectionStore";
 import { useDeckStore } from "@/store/deckStore";
 import { RUNE_DECK_SIZE } from "@/types/deck";
 import type { DeckEntry } from "@/types/deck";
@@ -11,6 +12,10 @@ import type { DeckEntry } from "@/types/deck";
 export function ZoneRunes() {
   const runes = useDeckStore((s) => s.deck.runes);
   const setRuneQuantity = useDeckStore((s) => s.setRuneQuantity);
+  const isTracking = useCollectionStore((s) => s.isTracking);
+  const generation = useCollectionStore((s) => s.generation);
+  const ownedByName = useCollectionStore((s) => s.ownedByName);
+  void generation;
   const total = runes.reduce((n, e) => n + e.quantity, 0);
 
   function setQuantity(entry: DeckEntry, qty: number) {
@@ -67,6 +72,9 @@ export function ZoneRunes() {
                     setRuneQuantity(entry.card.name, entry.quantity - 1)
                   }
                   onSetQuantity={(qty) => setQuantity(entry, qty)}
+                  ownedCount={
+                    isTracking ? ownedByName(entry.card.name) : undefined
+                  }
                   onRemove={() => setRuneQuantity(entry.card.name, 0)}
                 />
               </li>

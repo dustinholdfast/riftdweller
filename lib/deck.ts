@@ -3,6 +3,7 @@ import {
   mainNameCounts,
   normalizeCardName,
 } from "@/lib/card";
+import { newId } from "@/lib/id";
 import {
   BATTLEFIELD_MAX,
   CHOSEN_COUNTS_TOWARD_MAIN,
@@ -26,7 +27,7 @@ function nowIso(): string {
 export function emptyDeck(name = "Untitled Deck"): Deck {
   const now = nowIso();
   return {
-    id: crypto.randomUUID(),
+    id: newId(),
     name,
     legend: null,
     chosenChampion: null,

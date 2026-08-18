@@ -26,7 +26,8 @@ import {
   getCachedMeta,
   indexCards,
   isStale,
-  loadCardPool,
+  loadCardPoolJoinable,
+  markSessionBooted,
   peekCardPool,
   setBlocking,
   setPool,
@@ -34,6 +35,7 @@ import {
   setRefreshing,
   type CardCacheMeta,
 } from "@/lib/cardPool";
+import { useCollectionStore } from "@/store/collectionStore";
 import { useDeckStore } from "@/store/deckStore";
 import type { Card } from "@/types/card";
 
@@ -76,7 +78,10 @@ export function BuilderShell() {
       if (cancelled) return;
       if (cached) {
         setPool(cached.cards);
-        useDeckStore.getState().hydrateFromStorage(indexCards(cached.cards));
+        const cachedIndex = indexCards(cached.cards);
+        useDeckStore.getState().hydrateFromStorage(cachedIndex);
+        useCollectionStore.getState().hydrateFromStorage(cachedIndex);
+        markSessionBooted();
         setReady(true);
         setCacheMeta(getCachedMeta(cached));
         const stale = isStale(cached) || (await countDrifted(cached.totalCount));
@@ -84,7 +89,7 @@ export function BuilderShell() {
           setRefreshing(true);
           try {
             let fellBack = false;
-            const fresh = await loadCardPool({
+            const fresh = await loadCardPoolJoinable({
               force: false,
               allowBackground: true,
               onProgress: (n, total) => {
@@ -96,7 +101,9 @@ export function BuilderShell() {
             });
             if (cancelled) return;
             setPool(fresh);
-            useDeckStore.getState().rehydrate(indexCards(fresh));
+            const freshIndex = indexCards(fresh);
+            useDeckStore.getState().rehydrate(freshIndex);
+            useCollectionStore.getState().rehydrate(freshIndex);
             const rec = await peekCardPool();
             if (rec) setCacheMeta(getCachedMeta(rec));
             setRefreshFailed(fellBack);
@@ -124,7 +131,7 @@ export function BuilderShell() {
         setBlocking(true);
         setProgress(null);
         try {
-          const fresh = await loadCardPool({
+          const fresh = await loadCardPoolJoinable({
             force: true,
             onProgress: (n, total) => {
               if (!cancelled) setProgress({ n, total });
@@ -132,7 +139,10 @@ export function BuilderShell() {
           });
           if (cancelled) return;
           setPool(fresh);
-          useDeckStore.getState().hydrateFromStorage(indexCards(fresh));
+          const firstIndex = indexCards(fresh);
+          useDeckStore.getState().hydrateFromStorage(firstIndex);
+          useCollectionStore.getState().hydrateFromStorage(firstIndex);
+          markSessionBooted();
           setReady(true);
           const rec = await peekCardPool();
           if (rec) setCacheMeta(getCachedMeta(rec));
@@ -154,12 +164,15 @@ export function BuilderShell() {
     setBlocking(true);
     setProgress(null);
     try {
-      const fresh = await loadCardPool({
+      const fresh = await loadCardPoolJoinable({
         force: true,
         onProgress: (n, total) => setProgress({ n, total }),
       });
       setPool(fresh);
-      useDeckStore.getState().hydrateFromStorage(indexCards(fresh));
+      const retryIndex = indexCards(fresh);
+      useDeckStore.getState().hydrateFromStorage(retryIndex);
+      useCollectionStore.getState().hydrateFromStorage(retryIndex);
+      markSessionBooted();
       setReady(true);
       const rec = await peekCardPool();
       if (rec) setCacheMeta(getCachedMeta(rec));
@@ -176,7 +189,7 @@ export function BuilderShell() {
     setProgress(null);
     try {
       let fellBack = false;
-      const fresh = await loadCardPool({
+      const fresh = await loadCardPoolJoinable({
         force: true,
         onProgress: (n, total) => setProgress({ n, total }),
         onFallback: () => {
@@ -184,7 +197,9 @@ export function BuilderShell() {
         },
       });
       setPool(fresh);
-      useDeckStore.getState().rehydrate(indexCards(fresh));
+      const refreshIndex = indexCards(fresh);
+      useDeckStore.getState().rehydrate(refreshIndex);
+      useCollectionStore.getState().rehydrate(refreshIndex);
       const rec = await peekCardPool();
       if (rec) setCacheMeta(getCachedMeta(rec));
       setRefreshFailed(fellBack);

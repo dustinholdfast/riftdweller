@@ -168,6 +168,35 @@ export async function countDrifted(cachedTotal: number): Promise<boolean> {
   }
 }
 
+let inflightPool: Promise<Card[]> | null = null;
+let sessionBooted = false;
+
+export function isSessionBooted(): boolean {
+  return sessionBooted;
+}
+
+export function markSessionBooted(): void {
+  sessionBooted = true;
+}
+
+export function resetSessionBooted(): void {
+  sessionBooted = false;
+  inflightPool = null;
+}
+
+export async function loadCardPoolJoinable(opts?: {
+  force?: boolean;
+  allowBackground?: boolean;
+  onProgress?: (n: number, total: number) => void;
+  onFallback?: (err: unknown) => void;
+}): Promise<Card[]> {
+  if (inflightPool) return inflightPool;
+  inflightPool = loadCardPool(opts).finally(() => {
+    inflightPool = null;
+  });
+  return inflightPool;
+}
+
 export async function loadCardPool(opts?: {
   force?: boolean;
   allowBackground?: boolean;

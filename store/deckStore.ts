@@ -1,6 +1,7 @@
 import { create } from "zustand";
 import { normalizeCardName } from "@/lib/card";
 import { addCardToDeck, emptyDeck } from "@/lib/deck";
+import { newId } from "@/lib/id";
 import {
   hydrateDeck,
   readDraft,
@@ -144,7 +145,7 @@ export const useDeckStore = create<DeckStore>((set, get) => ({
     const now = nowIso();
     const nextDeck: Deck = {
       ...get().deck,
-      id: crypto.randomUUID(),
+      id: newId(),
       name,
       createdAt: now,
       updatedAt: now,

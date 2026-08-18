@@ -3,12 +3,17 @@
 import { Crown } from "lucide-react";
 import { DeckRow } from "@/components/builder/DeckRow";
 import { matchChosenChampion } from "@/lib/card";
+import { useCollectionStore } from "@/store/collectionStore";
 import { useDeckStore } from "@/store/deckStore";
 
 export function ZoneChampion() {
   const legend = useDeckStore((s) => s.deck.legend);
   const champion = useDeckStore((s) => s.deck.chosenChampion);
   const setChosenChampion = useDeckStore((s) => s.setChosenChampion);
+  const isTracking = useCollectionStore((s) => s.isTracking);
+  const generation = useCollectionStore((s) => s.generation);
+  const ownedByName = useCollectionStore((s) => s.ownedByName);
+  void generation;
   const pairing = matchChosenChampion(legend, champion);
 
   return (
@@ -21,7 +26,11 @@ export function ZoneChampion() {
         </span>
       </header>
       {champion ? (
-        <DeckRow card={champion} onRemove={() => setChosenChampion(null)} />
+        <DeckRow
+          card={champion}
+          ownedCount={isTracking ? ownedByName(champion.name) : undefined}
+          onRemove={() => setChosenChampion(null)}
+        />
       ) : (
         <p className="text-xs text-muted-foreground">
           Crown a Unit to set the Chosen Champion.

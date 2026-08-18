@@ -3,7 +3,9 @@
 import { useMemo } from "react";
 import { AlertCircle, AlertTriangle, CheckCircle2 } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { ownedShortIssues } from "@/lib/collection";
 import { bannerState, validateDeck } from "@/lib/validation";
+import { useCollectionStore } from "@/store/collectionStore";
 import { useDeckStore } from "@/store/deckStore";
 
 const BANNER = {
@@ -28,7 +30,15 @@ const BANNER = {
 
 export function LegalityBanner({ className }: { className?: string }) {
   const deck = useDeckStore((s) => s.deck);
-  const result = useMemo(() => validateDeck(deck), [deck]);
+  const isTracking = useCollectionStore((s) => s.isTracking);
+  const generation = useCollectionStore((s) => s.generation);
+  const collIndex = useCollectionStore((s) => s.index);
+  void generation;
+  const result = useMemo(() => {
+    const legal = validateDeck(deck);
+    const extra = ownedShortIssues(deck, collIndex, isTracking);
+    return { ...legal, issues: [...legal.issues, ...extra] };
+  }, [deck, collIndex, isTracking]);
   const state = bannerState(result);
   const { label, Icon, className: tone } = BANNER[state];
 

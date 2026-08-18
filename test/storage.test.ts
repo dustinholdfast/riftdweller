@@ -1,7 +1,13 @@
 import { describe, expect, it } from "vitest";
 import { isNonConstructed } from "@/lib/card";
 import { indexCards } from "@/lib/cardPool";
-import { hydrateDeck, toStoredDeck } from "@/lib/storage";
+import {
+  COLLECTION_KEY,
+  hydrateDeck,
+  isStoredCollection,
+  readCollection,
+  toStoredDeck,
+} from "@/lib/storage";
 import {
   altarToUnity,
   aspirantsClimb,
@@ -73,5 +79,44 @@ describe("toStoredDeck / hydrateDeck", () => {
     expect(stub.extras).toEqual({ missing: true });
     expect(hydrated.legend).toEqual(looseCannon);
     expect(isNonConstructed(stub)).toBe(false);
+  });
+});
+
+describe("isStoredCollection / readCollection", () => {
+  it("accepts a valid v1 binder", () => {
+    expect(
+      isStoredCollection({
+        schemaVersion: 1,
+        updatedAt: "2026-01-01T00:00:00.000Z",
+        owned: [{ cardId: "ogn-030-298", quantity: 2 }],
+      }),
+    ).toBe(true);
+    expect(
+      isStoredCollection({
+        schemaVersion: 1,
+        updatedAt: "2026-01-01T00:00:00.000Z",
+        owned: [{ cardId: "ogn-030-298", quantity: 0 }],
+      }),
+    ).toBe(false);
+    expect(
+      isStoredCollection({
+        schemaVersion: 1,
+        updatedAt: "2026-01-01T00:00:00.000Z",
+        owned: [{ cardId: "ogn-030-298", quantity: Number.NaN }],
+      }),
+    ).toBe(false);
+  });
+
+  it("tags missing, corrupt, and unsupported reads", () => {
+    localStorage.removeItem(COLLECTION_KEY);
+    expect(readCollection()).toEqual({ status: "missing" });
+    localStorage.setItem(COLLECTION_KEY, "{not-json");
+    expect(readCollection().status).toBe("corrupt");
+    localStorage.setItem(
+      COLLECTION_KEY,
+      JSON.stringify({ schemaVersion: 2, updatedAt: "x", owned: [] }),
+    );
+    const unsupported = readCollection();
+    expect(unsupported.status).toBe("unsupported");
   });
 });

@@ -2,11 +2,16 @@
 
 import { Sparkles } from "lucide-react";
 import { DeckRow } from "@/components/builder/DeckRow";
+import { useCollectionStore } from "@/store/collectionStore";
 import { useDeckStore } from "@/store/deckStore";
 
 export function ZoneLegend() {
   const legend = useDeckStore((s) => s.deck.legend);
   const setLegend = useDeckStore((s) => s.setLegend);
+  const isTracking = useCollectionStore((s) => s.isTracking);
+  const generation = useCollectionStore((s) => s.generation);
+  const ownedByName = useCollectionStore((s) => s.ownedByName);
+  void generation;
 
   return (
     <section className="rounded-xl border border-amber-500/55 bg-amber-500/5 p-3">
@@ -18,7 +23,11 @@ export function ZoneLegend() {
         </span>
       </header>
       {legend ? (
-        <DeckRow card={legend} onRemove={() => setLegend(null)} />
+        <DeckRow
+          card={legend}
+          ownedCount={isTracking ? ownedByName(legend.name) : undefined}
+          onRemove={() => setLegend(null)}
+        />
       ) : (
         <p className="text-xs text-muted-foreground">
           Add a Legend from the browser.

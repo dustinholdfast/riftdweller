@@ -6,6 +6,7 @@ import { toast } from "sonner";
 import { DeckRow } from "@/components/builder/DeckRow";
 import { mainNameCounts, normalizeCardName } from "@/lib/card";
 import { mainProgressLabel, mainSlotsRemaining } from "@/lib/deck";
+import { useCollectionStore } from "@/store/collectionStore";
 import { useDeckStore } from "@/store/deckStore";
 import { MAX_COPIES_BY_NAME } from "@/types/deck";
 import type { DeckEntry } from "@/types/deck";
@@ -16,6 +17,10 @@ export function ZoneMain() {
   const deck = useDeckStore((s) => s.deck);
   const setMainQuantity = useDeckStore((s) => s.setMainQuantity);
   const setChosenChampion = useDeckStore((s) => s.setChosenChampion);
+  const isTracking = useCollectionStore((s) => s.isTracking);
+  const generation = useCollectionStore((s) => s.generation);
+  const ownedByName = useCollectionStore((s) => s.ownedByName);
+  void generation;
 
   const rows = useMemo(() => sortMain(deck.main), [deck.main]);
   const champKey = deck.chosenChampion
@@ -72,6 +77,9 @@ export function ZoneMain() {
                   }
                   onSetQuantity={(qty) => setQuantity(entry, qty)}
                   onRemove={() => setMainQuantity(entry.card.name, 0)}
+                  ownedCount={
+                    isTracking ? ownedByName(entry.card.name) : undefined
+                  }
                   onCrown={
                     entry.card.type === "Unit"
                       ? () => setChosenChampion(entry.card)

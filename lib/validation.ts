@@ -25,6 +25,7 @@ export const ACTIONABLE_WARNING_CODES = new Set([
   "banned-card",
   "battlefield-count-low",
   "champion-tag-mismatch",
+  "owned-short",
 ]);
 
 export function bannerState(

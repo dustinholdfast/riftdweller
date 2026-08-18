@@ -24,7 +24,7 @@ export function CardPreview({
 }: {
   card: Card | null;
   onOpenChange: (open: boolean) => void;
-  onAdd: (card: Card) => void;
+  onAdd?: (card: Card) => void;
 }) {
   const [detail, setDetail] = useState<Card | null>(null);
 
@@ -125,11 +125,13 @@ export function CardPreview({
                 </p>
               </div>
             </div>
-            <DialogFooter>
-              <Button type="button" onClick={() => onAdd(shown)}>
-                Add to deck
-              </Button>
-            </DialogFooter>
+            {onAdd ? (
+              <DialogFooter>
+                <Button type="button" onClick={() => onAdd(shown)}>
+                  Add to deck
+                </Button>
+              </DialogFooter>
+            ) : null}
           </>
         ) : null}
       </DialogContent>

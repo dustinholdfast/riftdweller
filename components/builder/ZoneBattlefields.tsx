@@ -2,12 +2,17 @@
 
 import { Map } from "lucide-react";
 import { DeckRow } from "@/components/builder/DeckRow";
+import { useCollectionStore } from "@/store/collectionStore";
 import { useDeckStore } from "@/store/deckStore";
 import { BATTLEFIELD_MAX } from "@/types/deck";
 
 export function ZoneBattlefields() {
   const battlefields = useDeckStore((s) => s.deck.battlefields);
   const removeBattlefield = useDeckStore((s) => s.removeBattlefield);
+  const isTracking = useCollectionStore((s) => s.isTracking);
+  const generation = useCollectionStore((s) => s.generation);
+  const ownedByName = useCollectionStore((s) => s.ownedByName);
+  void generation;
 
   return (
     <section className="rounded-xl border border-teal-500/55 bg-teal-500/5 p-3">
@@ -29,6 +34,7 @@ export function ZoneBattlefields() {
               <DeckRow
                 card={card}
                 landscape
+                ownedCount={isTracking ? ownedByName(card.name) : undefined}
                 onRemove={() => removeBattlefield(card.id)}
               />
             </li>

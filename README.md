@@ -49,6 +49,17 @@ Desktop and tablet use a split view: card browser on the left, five-zone deck pa
 - If the crawl fails but a cache exists, the chip reads `Offline · cached …` and a toast keeps you on the cached pool.
 - **Clear card cache** on the route error screen deletes the IndexedDB pool (not saved decks) so a bad cache cannot brick the app.
 
+## Collection
+
+Open [http://localhost:3000/collection](http://localhost:3000/collection) (or use **Collection** in the header). This is a binder of **owned printings**, not a second deck.
+
+- Quantities are per card id (OGN vs VEN reprint vs alt-art). The builder rolls those up by name when it asks “do I own enough?”
+- An empty binder is **not tracking**. The builder stays green until you set at least one quantity. After that it warns only for names you have counted, plus a summary of the rest of the list. It never blocks adding cards.
+- **All / Owned / Missing** filter printings. Set completion follows **Show variants / Show tokens** only — search does not change the percents.
+- **Import / Export** uses JSON (`riftdweller:collection:v1`) or text lines like `2 Jinx, Demolitionist (OGN #30)`. **Download template** writes the full cached pool with quantity `0`; change `0` to `1`–`99` for cards you own and Merge or Replace. Lines left at `0` are skipped. The set token is the **rightmost** `(SET #n)`. A deck list without `(SET #)` is not a collection import and will be skipped. Merge updates listed printings; Replace wipes the binder (and can recover an unreadable future schema).
+
+The binder is stored in `localStorage` under `riftdweller:collection:v1`. **Clear card cache** does not delete it.
+
 ## Export
 
 **Export** copies or downloads:

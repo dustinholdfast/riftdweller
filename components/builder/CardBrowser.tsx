@@ -84,6 +84,7 @@ export function CardBrowser({
         onAdd={onAdd}
         onPreview={onPreview}
         onSetChampion={onSetChampion}
+        ownedMode="name"
       />
     </section>
   );
