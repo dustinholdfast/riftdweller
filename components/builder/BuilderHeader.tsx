@@ -1,6 +1,7 @@
 "use client";
 
 import { RefreshCw } from "lucide-react";
+import { DeckSwitcher } from "@/components/builder/DeckSwitcher";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -36,6 +37,7 @@ export function BuilderHeader({
           placeholder="Untitled Deck"
           className="h-8 max-w-56"
         />
+        <DeckSwitcher />
         <div className="ml-auto flex flex-wrap items-center gap-2">
           <CacheChip
             meta={cacheMeta}
