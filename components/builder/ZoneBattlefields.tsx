@@ -1,0 +1,40 @@
+"use client";
+
+import { Map } from "lucide-react";
+import { DeckRow } from "@/components/builder/DeckRow";
+import { useDeckStore } from "@/store/deckStore";
+import { BATTLEFIELD_MAX } from "@/types/deck";
+
+export function ZoneBattlefields() {
+  const battlefields = useDeckStore((s) => s.deck.battlefields);
+  const removeBattlefield = useDeckStore((s) => s.removeBattlefield);
+
+  return (
+    <section className="rounded-xl border border-teal-500/55 bg-teal-500/5 p-3">
+      <header className="mb-2 flex items-center gap-1.5">
+        <Map className="size-3.5 text-teal-400" />
+        <h3 className="text-sm font-medium">Battlefields</h3>
+        <span className="ml-auto text-xs tabular-nums text-muted-foreground">
+          {battlefields.length} / {BATTLEFIELD_MAX}
+        </span>
+      </header>
+      {battlefields.length === 0 ? (
+        <p className="text-xs text-muted-foreground">
+          Add up to {BATTLEFIELD_MAX} Battlefields.
+        </p>
+      ) : (
+        <ul className="flex flex-col gap-1.5">
+          {battlefields.map((card) => (
+            <li key={card.id}>
+              <DeckRow
+                card={card}
+                landscape
+                onRemove={() => removeBattlefield(card.id)}
+              />
+            </li>
+          ))}
+        </ul>
+      )}
+    </section>
+  );
+}

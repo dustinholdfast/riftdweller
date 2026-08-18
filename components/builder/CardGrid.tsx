@@ -7,10 +7,12 @@ export function CardGrid({
   cards,
   onAdd,
   onPreview,
+  onSetChampion,
 }: {
   cards: Card[];
   onAdd: (card: Card, shift: boolean) => void;
   onPreview: (card: Card) => void;
+  onSetChampion: (card: Card) => void;
 }) {
   if (cards.length === 0) {
     return (
@@ -28,6 +30,7 @@ export function CardGrid({
           card={card}
           onAdd={onAdd}
           onPreview={onPreview}
+          onSetChampion={onSetChampion}
         />
       ))}
     </div>

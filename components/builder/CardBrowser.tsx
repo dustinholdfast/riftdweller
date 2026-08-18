@@ -31,10 +31,12 @@ export function CardBrowser({
   cards,
   onAdd,
   onPreview,
+  onSetChampion,
 }: {
   cards: Card[];
   onAdd: (card: Card, shift: boolean) => void;
   onPreview: (card: Card) => void;
+  onSetChampion: (card: Card) => void;
 }) {
   const [query, setQuery] = useState("");
   const debouncedQuery = useDebouncedValue(query, 150);
@@ -77,7 +79,12 @@ export function CardBrowser({
       <p className="text-xs text-muted-foreground">
         {visible.length} of {cards.length} cards
       </p>
-      <CardGrid cards={visible} onAdd={onAdd} onPreview={onPreview} />
+      <CardGrid
+        cards={visible}
+        onAdd={onAdd}
+        onPreview={onPreview}
+        onSetChampion={onSetChampion}
+      />
     </section>
   );
 }

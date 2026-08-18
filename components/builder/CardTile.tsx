@@ -3,7 +3,7 @@
 /* eslint-disable @next/next/no-img-element */
 
 import { useEffect, useRef } from "react";
-import { Search } from "lucide-react";
+import { Crown, Search } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
@@ -20,10 +20,12 @@ export function CardTile({
   card,
   onAdd,
   onPreview,
+  onSetChampion,
 }: {
   card: Card;
   onAdd: (card: Card, shift: boolean) => void;
   onPreview: (card: Card) => void;
+  onSetChampion: (card: Card) => void;
 }) {
   const timer = useRef<number | null>(null);
   const didLongPress = useRef(false);
@@ -128,6 +130,23 @@ export function CardTile({
         </div>
       </div>
       <div className="pointer-events-none absolute inset-x-0 top-0 aspect-[5/7]">
+        {card.type === "Unit" ? (
+          <Tooltip>
+            <TooltipTrigger asChild>
+              <Button
+                type="button"
+                size="icon-xs"
+                variant="secondary"
+                className="pointer-events-auto absolute bottom-1 left-1 z-10 opacity-0 transition group-focus-within:opacity-100 group-hover:opacity-100"
+                onClick={() => onSetChampion(card)}
+                aria-label={`Set ${card.name} as Chosen Champion`}
+              >
+                <Crown />
+              </Button>
+            </TooltipTrigger>
+            <TooltipContent>Set as Chosen Champion</TooltipContent>
+          </Tooltip>
+        ) : null}
         <Tooltip>
           <TooltipTrigger asChild>
             <Button
