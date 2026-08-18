@@ -122,6 +122,7 @@ export function BuilderShell() {
         }
       } else {
         setBlocking(true);
+        setProgress(null);
         try {
           const fresh = await loadCardPool({
             force: true,
@@ -139,6 +140,7 @@ export function BuilderShell() {
           setFatal(e);
         } finally {
           setBlocking(false);
+          setProgress(null);
         }
       }
     })();
@@ -150,6 +152,7 @@ export function BuilderShell() {
   const handleRetry = useCallback(async () => {
     setFatal(null);
     setBlocking(true);
+    setProgress(null);
     try {
       const fresh = await loadCardPool({
         force: true,
@@ -170,6 +173,7 @@ export function BuilderShell() {
 
   const handleRefresh = useCallback(async () => {
     setRefreshing(true);
+    setProgress(null);
     try {
       let fellBack = false;
       const fresh = await loadCardPool({
