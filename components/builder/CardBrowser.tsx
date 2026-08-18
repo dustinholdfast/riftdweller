@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import {
   CardFilters,
   type BrowserFilters,
@@ -10,6 +10,7 @@ import { CardGrid } from "@/components/builder/CardGrid";
 import { CardSearch } from "@/components/builder/CardSearch";
 import { useDebouncedValue } from "@/hooks/useDebouncedValue";
 import { getFilters } from "@/lib/api";
+import type { BrowserCommand } from "@/lib/browserCommand";
 import { isHiddenVariant, isNonConstructed } from "@/lib/card";
 import { DOMAINS } from "@/lib/domain";
 import { CARD_TYPES, type Card, type CardFilters as SeedFilters } from "@/types/card";
@@ -32,11 +33,15 @@ export function CardBrowser({
   onAdd,
   onPreview,
   onSetChampion,
+  intent,
+  onIntentConsumed,
 }: {
   cards: Card[];
   onAdd: (card: Card, shift: boolean) => void;
   onPreview: (card: Card) => void;
   onSetChampion: (card: Card) => void;
+  intent?: BrowserCommand | null;
+  onIntentConsumed?: () => void;
 }) {
   const [query, setQuery] = useState("");
   const debouncedQuery = useDebouncedValue(query, 150);
@@ -47,6 +52,9 @@ export function CardBrowser({
     rarities: [],
     types: [],
   });
+  const searchInputRef = useRef<HTMLInputElement>(null);
+  const onIntentConsumedRef = useRef(onIntentConsumed);
+  onIntentConsumedRef.current = onIntentConsumed;
 
   useEffect(() => {
     let cancelled = false;
@@ -62,6 +70,20 @@ export function CardBrowser({
     };
   }, []);
 
+  useEffect(() => {
+    if (!intent) return;
+    if (intent.query != null) setQuery(intent.query);
+    if (intent.types || intent.showTokens) {
+      setFilters((prev) => ({
+        ...prev,
+        ...(intent.types ? { types: intent.types } : {}),
+        ...(intent.showTokens ? { showTokens: true } : {}),
+      }));
+    }
+    searchInputRef.current?.focus();
+    onIntentConsumedRef.current?.();
+  }, [intent]);
+
   const options = useMemo(
     () => optionsFromPool(cards, seeded),
     [cards, seeded],
@@ -74,7 +96,7 @@ export function CardBrowser({
 
   return (
     <section className="flex min-h-0 flex-col gap-3">
-      <CardSearch value={query} onChange={setQuery} />
+      <CardSearch value={query} onChange={setQuery} inputRef={searchInputRef} />
       <CardFilters filters={filters} options={options} onChange={setFilters} />
       <p className="text-xs text-muted-foreground">
         {visible.length} of {cards.length} cards

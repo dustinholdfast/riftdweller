@@ -7,9 +7,16 @@ import { ZoneChampion } from "@/components/builder/ZoneChampion";
 import { ZoneLegend } from "@/components/builder/ZoneLegend";
 import { ZoneMain } from "@/components/builder/ZoneMain";
 import { ZoneRunes } from "@/components/builder/ZoneRunes";
+import type { BrowserCommand } from "@/lib/browserCommand";
 import { cn } from "@/lib/utils";
 
-export function DeckPanel({ className }: { className?: string }) {
+export function DeckPanel({
+  className,
+  onEmptyCommand,
+}: {
+  className?: string;
+  onEmptyCommand?: (cmd: BrowserCommand) => void;
+}) {
   return (
     <aside
       className={cn(
@@ -17,11 +24,35 @@ export function DeckPanel({ className }: { className?: string }) {
         className,
       )}
     >
-      <ZoneLegend />
-      <ZoneChampion />
-      <ZoneMain />
-      <ZoneRunes />
-      <ZoneBattlefields />
+      <ZoneLegend
+        onEmptyCommand={
+          onEmptyCommand ? () => onEmptyCommand({ types: ["Legend"] }) : undefined
+        }
+      />
+      <ZoneChampion
+        onEmptyCommand={
+          onEmptyCommand ? () => onEmptyCommand({ types: ["Unit"] }) : undefined
+        }
+      />
+      <ZoneMain
+        onEmptyCommand={
+          onEmptyCommand
+            ? () => onEmptyCommand({ types: ["Unit", "Spell", "Gear"] })
+            : undefined
+        }
+      />
+      <ZoneRunes
+        onEmptyCommand={
+          onEmptyCommand ? () => onEmptyCommand({ types: ["Rune"] }) : undefined
+        }
+      />
+      <ZoneBattlefields
+        onEmptyCommand={
+          onEmptyCommand
+            ? () => onEmptyCommand({ types: ["Battlefield"] })
+            : undefined
+        }
+      />
       <DeckNotes />
       <DeckStats />
     </aside>

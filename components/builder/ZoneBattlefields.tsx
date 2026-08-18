@@ -6,7 +6,12 @@ import { useCollectionStore } from "@/store/collectionStore";
 import { useDeckStore } from "@/store/deckStore";
 import { BATTLEFIELD_MAX } from "@/types/deck";
 
-export function ZoneBattlefields() {
+export function ZoneBattlefields({
+  onEmptyCommand,
+}: {
+  onEmptyCommand?: () => void;
+} = {}) {
+  void onEmptyCommand;
   const battlefields = useDeckStore((s) => s.deck.battlefields);
   const removeBattlefield = useDeckStore((s) => s.removeBattlefield);
   const isTracking = useCollectionStore((s) => s.isTracking);

@@ -5,7 +5,12 @@ import { DeckRow } from "@/components/builder/DeckRow";
 import { useCollectionStore } from "@/store/collectionStore";
 import { useDeckStore } from "@/store/deckStore";
 
-export function ZoneLegend() {
+export function ZoneLegend({
+  onEmptyCommand,
+}: {
+  onEmptyCommand?: () => void;
+} = {}) {
+  void onEmptyCommand;
   const legend = useDeckStore((s) => s.deck.legend);
   const setLegend = useDeckStore((s) => s.setLegend);
   const isTracking = useCollectionStore((s) => s.isTracking);

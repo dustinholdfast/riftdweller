@@ -6,7 +6,12 @@ import { matchChosenChampion } from "@/lib/card";
 import { useCollectionStore } from "@/store/collectionStore";
 import { useDeckStore } from "@/store/deckStore";
 
-export function ZoneChampion() {
+export function ZoneChampion({
+  onEmptyCommand,
+}: {
+  onEmptyCommand?: () => void;
+} = {}) {
+  void onEmptyCommand;
   const legend = useDeckStore((s) => s.deck.legend);
   const champion = useDeckStore((s) => s.deck.chosenChampion);
   const setChosenChampion = useDeckStore((s) => s.setChosenChampion);

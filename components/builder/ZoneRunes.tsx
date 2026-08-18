@@ -9,7 +9,12 @@ import { useDeckStore } from "@/store/deckStore";
 import { RUNE_DECK_SIZE } from "@/types/deck";
 import type { DeckEntry } from "@/types/deck";
 
-export function ZoneRunes() {
+export function ZoneRunes({
+  onEmptyCommand,
+}: {
+  onEmptyCommand?: () => void;
+} = {}) {
+  void onEmptyCommand;
   const runes = useDeckStore((s) => s.deck.runes);
   const setRuneQuantity = useDeckStore((s) => s.setRuneQuantity);
   const isTracking = useCollectionStore((s) => s.isTracking);

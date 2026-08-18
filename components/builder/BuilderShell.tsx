@@ -21,6 +21,7 @@ import { LegalityBanner } from "@/components/builder/LegalityBanner";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useCardPool } from "@/hooks/useCardPool";
 import { useMediaQuery } from "@/hooks/useMediaQuery";
+import type { BrowserCommand } from "@/lib/browserCommand";
 import {
   countDrifted,
   getCachedMeta,
@@ -55,6 +56,7 @@ export function BuilderShell() {
   const [cacheMeta, setCacheMeta] = useState<CardCacheMeta | null>(null);
   const [preview, setPreview] = useState<Card | null>(null);
   const [pane, setPane] = useState<MobilePane>("browse");
+  const [intent, setIntent] = useState<BrowserCommand | null>(null);
   const shellRef = useRef<HTMLDivElement>(null);
   const chromeRef = useRef<HTMLDivElement>(null);
 
@@ -249,6 +251,15 @@ export function BuilderShell() {
     [setChosenChampion],
   );
 
+  const dispatchCommand = useCallback((cmd: BrowserCommand) => {
+    setIntent(cmd);
+    if (!mdUp) setPane("browse");
+  }, [mdUp]);
+
+  const handleIntentConsumed = useCallback(() => {
+    setIntent(null);
+  }, []);
+
   if (!ready) {
     return (
       <EmptyState
@@ -277,7 +288,7 @@ export function BuilderShell() {
             void handleRefresh();
           }}
         />
-        <LegalityBanner />
+        <LegalityBanner onIssueActivate={dispatchCommand} />
       </div>
       <main className="mx-auto flex w-full max-w-[1600px] flex-1 flex-col gap-4 p-4">
         {!mdUp ? (
@@ -303,12 +314,14 @@ export function BuilderShell() {
               onAdd={handleAdd}
               onPreview={setPreview}
               onSetChampion={handleSetChampion}
+              intent={intent}
+              onIntentConsumed={handleIntentConsumed}
             />
           </div>
           <div
             className={pane === "deck" ? "min-w-0" : "hidden min-w-0 md:block"}
           >
-            <DeckPanel />
+            <DeckPanel onEmptyCommand={dispatchCommand} />
           </div>
           {showStats ? <DeckStats /> : null}
         </div>

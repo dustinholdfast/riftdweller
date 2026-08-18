@@ -13,7 +13,12 @@ import type { DeckEntry } from "@/types/deck";
 
 const TYPE_ORDER: Record<string, number> = { Unit: 0, Spell: 1, Gear: 2 };
 
-export function ZoneMain() {
+export function ZoneMain({
+  onEmptyCommand,
+}: {
+  onEmptyCommand?: () => void;
+} = {}) {
+  void onEmptyCommand;
   const deck = useDeckStore((s) => s.deck);
   const setMainQuantity = useDeckStore((s) => s.setMainQuantity);
   const setChosenChampion = useDeckStore((s) => s.setChosenChampion);
