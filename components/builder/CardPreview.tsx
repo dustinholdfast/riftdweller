@@ -51,13 +51,12 @@ export function CardPreview({
   }, [card]);
 
   const shown = detail ?? card;
-  const src =
-    shown?.image_thumb?.large ?? shown?.image ?? shown?.image_thumb?.medium;
+  const src = shown?.image_thumb?.large ?? shown?.image;
   const domain = shown ? primaryDomain(shown) : "Colorless";
 
   return (
     <Dialog open={card != null} onOpenChange={onOpenChange}>
-      <DialogContent className="sm:max-w-lg">
+      <DialogContent className="max-h-[90dvh] overflow-y-auto sm:max-w-3xl">
         {shown ? (
           <>
             <DialogHeader>
@@ -69,7 +68,7 @@ export function CardPreview({
                 {shown.variant ? ` · ${shown.variant}` : ""}
               </DialogDescription>
             </DialogHeader>
-            <div className="grid gap-3 sm:grid-cols-[minmax(0,11rem)_1fr]">
+            <div className="grid gap-3 sm:grid-cols-[minmax(0,16rem)_1fr]">
               <div className="overflow-hidden rounded-lg bg-muted">
                 {src ? (
                   <img
@@ -100,16 +99,37 @@ export function CardPreview({
                     <Badge variant="destructive">Banned</Badge>
                   ) : null}
                 </div>
-                <div className="text-muted-foreground">
-                  {shown.stats
-                    ? `Energy ${shown.stats.energy ?? "—"} · Might ${shown.stats.might ?? "—"} · Power ${shown.stats.power ?? "—"}`
-                    : "No stats"}
-                </div>
+                {shown.stats ? (
+                  <div className="grid grid-cols-3 gap-2">
+                    {(
+                      [
+                        ["Energy", shown.stats.energy],
+                        ["Might", shown.stats.might],
+                        ["Power", shown.stats.power],
+                      ] as const
+                    ).map(([label, value]) => (
+                      <div
+                        key={label}
+                        className="rounded-md bg-muted px-2 py-1.5 text-center"
+                      >
+                        <div className="text-xs text-muted-foreground">
+                          {label}
+                        </div>
+                        <div className="font-medium">{value ?? "—"}</div>
+                      </div>
+                    ))}
+                  </div>
+                ) : (
+                  <div className="text-muted-foreground">No stats</div>
+                )}
                 {shown.keywords && shown.keywords.length > 0 ? (
-                  <p>
-                    <span className="text-muted-foreground">Keywords: </span>
-                    {shown.keywords.join(", ")}
-                  </p>
+                  <div className="flex flex-wrap gap-1">
+                    {shown.keywords.map((keyword) => (
+                      <Badge key={keyword} variant="secondary">
+                        {keyword}
+                      </Badge>
+                    ))}
+                  </div>
                 ) : null}
                 {shown.description ? (
                   <p className="leading-relaxed whitespace-pre-wrap">
@@ -120,6 +140,11 @@ export function CardPreview({
                     Rules text loads when online.
                   </p>
                 )}
+                {shown.flavor_text ? (
+                  <p className="italic text-muted-foreground">
+                    {shown.flavor_text}
+                  </p>
+                ) : null}
                 <p className="font-mono text-xs text-muted-foreground">
                   {shown.id}
                 </p>
