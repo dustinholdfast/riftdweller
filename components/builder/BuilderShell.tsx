@@ -1,6 +1,12 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import {
+  useCallback,
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState,
+} from "react";
 import { toast } from "sonner";
 import { BuilderHeader } from "@/components/builder/BuilderHeader";
 import { CardBrowser } from "@/components/builder/CardBrowser";
@@ -43,6 +49,21 @@ export function BuilderShell() {
   const [cacheMeta, setCacheMeta] = useState<CardCacheMeta | null>(null);
   const [preview, setPreview] = useState<Card | null>(null);
   const [pane, setPane] = useState<MobilePane>("browse");
+  const shellRef = useRef<HTMLDivElement>(null);
+  const chromeRef = useRef<HTMLDivElement>(null);
+
+  useLayoutEffect(() => {
+    const chrome = chromeRef.current;
+    const shell = shellRef.current;
+    if (!chrome || !shell) return;
+    const apply = () => {
+      shell.style.setProperty("--builder-chrome", `${chrome.offsetHeight}px`);
+    };
+    apply();
+    const ro = new ResizeObserver(apply);
+    ro.observe(chrome);
+    return () => ro.disconnect();
+  }, [ready]);
 
   useEffect(() => {
     let cancelled = false;
@@ -190,8 +211,8 @@ export function BuilderShell() {
   const showStats = !mdUp && pane === "stats";
 
   return (
-    <div className="flex min-h-screen flex-col">
-      <div className="sticky top-0 z-20">
+    <div ref={shellRef} className="flex min-h-screen flex-col">
+      <div ref={chromeRef} className="sticky top-0 z-20 bg-background">
         <BuilderHeader
           cacheMeta={cacheMeta}
           refreshing={refreshing}
