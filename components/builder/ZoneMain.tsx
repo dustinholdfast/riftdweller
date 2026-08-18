@@ -4,6 +4,7 @@ import { useMemo } from "react";
 import { Swords } from "lucide-react";
 import { toast } from "sonner";
 import { DeckRow } from "@/components/builder/DeckRow";
+import { ZoneEmpty } from "@/components/builder/ZoneEmpty";
 import { mainNameCounts, normalizeCardName } from "@/lib/card";
 import { mainProgressLabel, mainSlotsRemaining } from "@/lib/deck";
 import { useCollectionStore } from "@/store/collectionStore";
@@ -18,7 +19,6 @@ export function ZoneMain({
 }: {
   onEmptyCommand?: () => void;
 } = {}) {
-  void onEmptyCommand;
   const deck = useDeckStore((s) => s.deck);
   const setMainQuantity = useDeckStore((s) => s.setMainQuantity);
   const setChosenChampion = useDeckStore((s) => s.setChosenChampion);
@@ -63,9 +63,12 @@ export function ZoneMain({
         </span>
       </header>
       {rows.length === 0 ? (
-        <p className="text-xs text-muted-foreground">
-          Click a Unit, Spell, or Gear to add it.
-        </p>
+        <ZoneEmpty
+          label="Main is empty"
+          hint="Click a Unit, Spell, or Gear."
+          accentClass="border-slate-500/40 text-slate-300"
+          onActivate={() => onEmptyCommand?.()}
+        />
       ) : (
         <ul className="flex flex-col gap-1.5">
           {rows.map((entry) => {

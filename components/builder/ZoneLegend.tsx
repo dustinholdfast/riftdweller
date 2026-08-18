@@ -2,6 +2,7 @@
 
 import { Sparkles } from "lucide-react";
 import { DeckRow } from "@/components/builder/DeckRow";
+import { ZoneEmpty } from "@/components/builder/ZoneEmpty";
 import { useCollectionStore } from "@/store/collectionStore";
 import { useDeckStore } from "@/store/deckStore";
 
@@ -10,7 +11,6 @@ export function ZoneLegend({
 }: {
   onEmptyCommand?: () => void;
 } = {}) {
-  void onEmptyCommand;
   const legend = useDeckStore((s) => s.deck.legend);
   const setLegend = useDeckStore((s) => s.setLegend);
   const isTracking = useCollectionStore((s) => s.isTracking);
@@ -34,9 +34,12 @@ export function ZoneLegend({
           onRemove={() => setLegend(null)}
         />
       ) : (
-        <p className="text-xs text-muted-foreground">
-          Add a Legend from the browser.
-        </p>
+        <ZoneEmpty
+          label="No Legend"
+          hint="Add a Legend from the browser."
+          accentClass="border-amber-500/40 text-amber-400"
+          onActivate={() => onEmptyCommand?.()}
+        />
       )}
     </section>
   );

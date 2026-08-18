@@ -2,6 +2,7 @@
 
 import { Crown } from "lucide-react";
 import { DeckRow } from "@/components/builder/DeckRow";
+import { ZoneEmpty } from "@/components/builder/ZoneEmpty";
 import { matchChosenChampion } from "@/lib/card";
 import { useCollectionStore } from "@/store/collectionStore";
 import { useDeckStore } from "@/store/deckStore";
@@ -11,7 +12,6 @@ export function ZoneChampion({
 }: {
   onEmptyCommand?: () => void;
 } = {}) {
-  void onEmptyCommand;
   const legend = useDeckStore((s) => s.deck.legend);
   const champion = useDeckStore((s) => s.deck.chosenChampion);
   const setChosenChampion = useDeckStore((s) => s.setChosenChampion);
@@ -37,9 +37,12 @@ export function ZoneChampion({
           onRemove={() => setChosenChampion(null)}
         />
       ) : (
-        <p className="text-xs text-muted-foreground">
-          Crown a Unit to set the Chosen Champion.
-        </p>
+        <ZoneEmpty
+          label="No Chosen Champion"
+          hint="Crown a Unit, or browse Units."
+          accentClass="border-violet-500/40 text-violet-400"
+          onActivate={() => onEmptyCommand?.()}
+        />
       )}
       {champion && pairing === "unknown" ? (
         <p className="mt-2 text-xs text-muted-foreground">

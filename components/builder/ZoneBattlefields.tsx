@@ -2,6 +2,7 @@
 
 import { Map } from "lucide-react";
 import { DeckRow } from "@/components/builder/DeckRow";
+import { ZoneEmpty } from "@/components/builder/ZoneEmpty";
 import { useCollectionStore } from "@/store/collectionStore";
 import { useDeckStore } from "@/store/deckStore";
 import { BATTLEFIELD_MAX } from "@/types/deck";
@@ -11,7 +12,6 @@ export function ZoneBattlefields({
 }: {
   onEmptyCommand?: () => void;
 } = {}) {
-  void onEmptyCommand;
   const battlefields = useDeckStore((s) => s.deck.battlefields);
   const removeBattlefield = useDeckStore((s) => s.removeBattlefield);
   const isTracking = useCollectionStore((s) => s.isTracking);
@@ -29,9 +29,13 @@ export function ZoneBattlefields({
         </span>
       </header>
       {battlefields.length === 0 ? (
-        <p className="text-xs text-muted-foreground">
-          Add up to {BATTLEFIELD_MAX} Battlefields.
-        </p>
+        <ZoneEmpty
+          label="No Battlefields"
+          hint="Add up to 3 (3 typical)."
+          accentClass="border-teal-500/40 text-teal-400"
+          landscape
+          onActivate={() => onEmptyCommand?.()}
+        />
       ) : (
         <ul className="flex flex-col gap-1.5">
           {battlefields.map((card) => (

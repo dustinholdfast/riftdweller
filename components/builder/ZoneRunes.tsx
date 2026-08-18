@@ -3,6 +3,7 @@
 import { Hexagon } from "lucide-react";
 import { toast } from "sonner";
 import { DeckRow } from "@/components/builder/DeckRow";
+import { ZoneEmpty } from "@/components/builder/ZoneEmpty";
 import { domainColor, primaryDomain } from "@/lib/domain";
 import { useCollectionStore } from "@/store/collectionStore";
 import { useDeckStore } from "@/store/deckStore";
@@ -14,7 +15,6 @@ export function ZoneRunes({
 }: {
   onEmptyCommand?: () => void;
 } = {}) {
-  void onEmptyCommand;
   const runes = useDeckStore((s) => s.deck.runes);
   const setRuneQuantity = useDeckStore((s) => s.setRuneQuantity);
   const isTracking = useCollectionStore((s) => s.isTracking);
@@ -47,9 +47,12 @@ export function ZoneRunes({
         </span>
       </header>
       {runes.length === 0 ? (
-        <p className="text-xs text-muted-foreground">
-          Add Runes from the browser.
-        </p>
+        <ZoneEmpty
+          label="No Runes"
+          hint="Add Runes from the browser."
+          accentClass="border-border text-muted-foreground"
+          onActivate={() => onEmptyCommand?.()}
+        />
       ) : (
         <>
           <div className="mb-2 flex flex-wrap gap-1.5">
