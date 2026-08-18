@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useMemo, useRef, useState } from "react";
 import { Check, ChevronDown } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
@@ -44,6 +44,7 @@ export function DeckSwitcher() {
   const [pendingReplace, setPendingReplace] = useState<ReplaceAction | null>(
     null,
   );
+  const skipMenuRestore = useRef(false);
 
   const listed = useMemo(
     () =>
@@ -71,6 +72,7 @@ export function DeckSwitcher() {
       return;
     }
     if (dirty) {
+      skipMenuRestore.current = true;
       setPendingReplace(action);
       return;
     }
@@ -92,6 +94,7 @@ export function DeckSwitcher() {
   }
 
   function openSaveAs() {
+    skipMenuRestore.current = true;
     setSaveAsName(deckName);
     setSaveAsOpen(true);
   }
@@ -137,12 +140,24 @@ export function DeckSwitcher() {
             <ChevronDown />
           </Button>
         </DropdownMenuTrigger>
-        <DropdownMenuContent className="min-w-56" align="start">
+        <DropdownMenuContent
+          className="min-w-56"
+          align="start"
+          onCloseAutoFocus={(e) => {
+            if (skipMenuRestore.current) {
+              e.preventDefault();
+              skipMenuRestore.current = false;
+            }
+          }}
+        >
           <DropdownMenuItem onSelect={handleNew}>New</DropdownMenuItem>
           <DropdownMenuItem onSelect={handleSave}>Save</DropdownMenuItem>
           <DropdownMenuItem onSelect={openSaveAs}>Save As…</DropdownMenuItem>
           <DropdownMenuItem
-            onSelect={() => setDeleteOpen(true)}
+            onSelect={() => {
+              skipMenuRestore.current = true;
+              setDeleteOpen(true);
+            }}
             disabled={!activeSavedId}
           >
             Delete

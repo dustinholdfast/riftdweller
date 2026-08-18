@@ -114,7 +114,7 @@ function PoolStatus({
           type="button"
           variant="ghost"
           size={expanded ? "sm" : "icon-sm"}
-          aria-label={ariaLabel}
+          aria-label={expanded ? undefined : ariaLabel}
           aria-live="polite"
         >
           {refreshing ? (
