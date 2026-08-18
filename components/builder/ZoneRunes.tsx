@@ -13,12 +13,18 @@ export function ZoneRunes() {
   const setRuneQuantity = useDeckStore((s) => s.setRuneQuantity);
   const total = runes.reduce((n, e) => n + e.quantity, 0);
 
-  function increment(entry: DeckEntry) {
-    if (total >= RUNE_DECK_SIZE) {
+  function setQuantity(entry: DeckEntry, qty: number) {
+    if (qty === entry.quantity) return;
+    if (qty < 1) {
+      setRuneQuantity(entry.card.name, 0);
+      return;
+    }
+    const delta = qty - entry.quantity;
+    if (delta > 0 && total + delta > RUNE_DECK_SIZE) {
       toast.error("Rune Deck is full (12).");
       return;
     }
-    setRuneQuantity(entry.card.name, entry.quantity + 1);
+    setRuneQuantity(entry.card.name, qty);
   }
 
   return (
@@ -56,10 +62,11 @@ export function ZoneRunes() {
                 <DeckRow
                   card={entry.card}
                   quantity={entry.quantity}
-                  onIncrement={() => increment(entry)}
+                  onIncrement={() => setQuantity(entry, entry.quantity + 1)}
                   onDecrement={() =>
                     setRuneQuantity(entry.card.name, entry.quantity - 1)
                   }
+                  onSetQuantity={(qty) => setQuantity(entry, qty)}
                   onRemove={() => setRuneQuantity(entry.card.name, 0)}
                 />
               </li>

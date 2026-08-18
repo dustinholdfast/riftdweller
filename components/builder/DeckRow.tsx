@@ -2,6 +2,7 @@
 
 /* eslint-disable @next/next/no-img-element */
 
+import type { KeyboardEvent } from "react";
 import { Crown, Minus, Plus, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
@@ -19,6 +20,7 @@ export function DeckRow({
   onIncrement,
   onDecrement,
   onRemove,
+  onSetQuantity,
   onCrown,
   landscape = false,
   crowned = false,
@@ -28,6 +30,7 @@ export function DeckRow({
   onIncrement?: () => void;
   onDecrement?: () => void;
   onRemove?: () => void;
+  onSetQuantity?: (qty: number) => void;
   onCrown?: () => void;
   landscape?: boolean;
   crowned?: boolean;
@@ -36,8 +39,57 @@ export function DeckRow({
   const domain = primaryDomain(card);
   const showQty = quantity != null && (onIncrement != null || onDecrement != null);
 
+  function handleKeyDown(e: KeyboardEvent<HTMLDivElement>) {
+    if (e.altKey || e.ctrlKey || e.metaKey) return;
+    switch (e.key) {
+      case "+":
+      case "=":
+        if (!onIncrement) return;
+        e.preventDefault();
+        onIncrement();
+        break;
+      case "-":
+        if (!onDecrement) return;
+        e.preventDefault();
+        onDecrement();
+        break;
+      case "1":
+      case "2":
+      case "3":
+        if (quantity == null || !onSetQuantity) return;
+        e.preventDefault();
+        onSetQuantity(Number(e.key));
+        break;
+      case "Backspace":
+        if (onDecrement) {
+          e.preventDefault();
+          onDecrement();
+        } else if (onRemove) {
+          e.preventDefault();
+          onRemove();
+        }
+        break;
+      case "c":
+      case "C":
+        if (!onRemove) return;
+        e.preventDefault();
+        onRemove();
+        break;
+      default:
+        break;
+    }
+  }
+
   return (
-    <div className="flex items-center gap-2">
+    <div
+      role="group"
+      tabIndex={0}
+      aria-label={
+        quantity != null ? `${card.name}, ${quantity}` : card.name
+      }
+      onKeyDown={handleKeyDown}
+      className="flex items-center gap-2 rounded-md outline-none focus-visible:ring-2 focus-visible:ring-ring"
+    >
       <div
         className={cn(
           "shrink-0 overflow-hidden rounded bg-muted",

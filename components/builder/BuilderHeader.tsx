@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Download, RefreshCw } from "lucide-react";
 import { DeckSwitcher } from "@/components/builder/DeckSwitcher";
 import { ExportModal } from "@/components/builder/ExportModal";
@@ -16,12 +16,14 @@ export function BuilderHeader({
   refreshing,
   progress,
   poolSize,
+  refreshFailed = false,
   onRefresh,
 }: {
   cacheMeta: CardCacheMeta | null;
   refreshing: boolean;
   progress: { n: number; total: number } | null;
   poolSize: number;
+  refreshFailed?: boolean;
   onRefresh: () => void;
 }) {
   const name = useDeckStore((s) => s.deck.name);
@@ -56,6 +58,7 @@ export function BuilderHeader({
             refreshing={refreshing}
             progress={progress}
             poolSize={poolSize}
+            refreshFailed={refreshFailed}
           />
           <Button
             type="button"
@@ -79,29 +82,60 @@ function CacheChip({
   refreshing,
   progress,
   poolSize,
+  refreshFailed,
 }: {
   meta: CardCacheMeta | null;
   refreshing: boolean;
   progress: { n: number; total: number } | null;
   poolSize: number;
+  refreshFailed: boolean;
 }) {
-  let label = `${poolSize} cards`;
-  if (refreshing && progress) {
-    label = `Refreshing ${progress.n}/${progress.total}`;
-  } else if (refreshing) {
-    label = "Refreshing…";
-  } else if (meta) {
-    label = `Cached ${formatCacheAge(meta.fetchedAt)} · ${meta.totalCount} cards`;
-  }
+  const online = useOnline();
+  const offline = !online || refreshFailed;
+  const label = cacheChipLabel({
+    meta,
+    refreshing,
+    progress,
+    poolSize,
+    offline,
+  });
 
   return (
-    <Badge variant={refreshing || meta?.stale ? "outline" : "secondary"}>
+    <Badge
+      variant={
+        refreshing || offline || meta?.stale ? "outline" : "secondary"
+      }
+      aria-live="polite"
+    >
       {label}
     </Badge>
   );
 }
 
-function formatCacheAge(iso: string): string {
+export function cacheChipLabel({
+  meta,
+  refreshing,
+  progress,
+  poolSize,
+  offline,
+}: {
+  meta: CardCacheMeta | null;
+  refreshing: boolean;
+  progress: { n: number; total: number } | null;
+  poolSize: number;
+  offline: boolean;
+}): string {
+  if (refreshing && progress) return `Fetching ${progress.n}/${progress.total}`;
+  if (refreshing) return "Fetching…";
+  if (offline && meta) {
+    return `Offline · cached ${formatCacheAge(meta.fetchedAt)}`;
+  }
+  if (offline) return `Offline · ${poolSize} cards`;
+  if (meta) return `Pool ${meta.totalCount} · cached ${formatCacheAge(meta.fetchedAt)}`;
+  return `${poolSize} cards`;
+}
+
+export function formatCacheAge(iso: string): string {
   const t = Date.parse(iso);
   if (Number.isNaN(t)) return "unknown";
   const sec = Math.max(0, Math.round((Date.now() - t) / 1000));
@@ -111,4 +145,19 @@ function formatCacheAge(iso: string): string {
   const hr = Math.round(min / 60);
   if (hr < 48) return `${hr}h ago`;
   return `${Math.round(hr / 24)}d ago`;
+}
+
+function useOnline(): boolean {
+  const [online, setOnline] = useState(true);
+  useEffect(() => {
+    const sync = () => setOnline(navigator.onLine);
+    sync();
+    window.addEventListener("online", sync);
+    window.addEventListener("offline", sync);
+    return () => {
+      window.removeEventListener("online", sync);
+      window.removeEventListener("offline", sync);
+    };
+  }, []);
+  return online;
 }

@@ -1,4 +1,4 @@
-import { get, set } from "idb-keyval";
+import { del, get, set } from "idb-keyval";
 import { fetchAllCards, listCards } from "@/lib/api";
 import { normalizeCardName } from "@/lib/card";
 import {
@@ -147,6 +147,15 @@ export async function peekCardPool(): Promise<CardCacheRecord | null> {
   }
 }
 
+export async function clearCardCache(): Promise<void> {
+  try {
+    await del(CARD_CACHE_KEY);
+  } catch {
+    // private mode / missing IDB — still drop the in-memory pool
+  }
+  resetCardPoolState();
+}
+
 export async function countDrifted(cachedTotal: number): Promise<boolean> {
   if (typeof navigator !== "undefined" && navigator.onLine === false) {
     return false;
@@ -163,6 +172,7 @@ export async function loadCardPool(opts?: {
   force?: boolean;
   allowBackground?: boolean;
   onProgress?: (n: number, total: number) => void;
+  onFallback?: (err: unknown) => void;
 }): Promise<Card[]> {
   const force = opts?.force === true;
   const allowBackground = opts?.allowBackground === true;
@@ -190,7 +200,10 @@ export async function loadCardPool(opts?: {
     return stripped;
   } catch (err) {
     const cached = await peekCardPool();
-    if (cached && cached.cards.length > 0) return cached.cards;
+    if (cached && cached.cards.length > 0) {
+      opts?.onFallback?.(err);
+      return cached.cards;
+    }
     throw err;
   }
 }

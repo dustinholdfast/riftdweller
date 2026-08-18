@@ -13,7 +13,7 @@ export function DeckPanel({ className }: { className?: string }) {
   return (
     <aside
       className={cn(
-        "flex h-fit flex-col gap-3 md:sticky md:top-[var(--builder-chrome,7.5rem)] md:max-h-[calc(100dvh-var(--builder-chrome,7.5rem))] md:overflow-y-auto",
+        "flex h-fit flex-col gap-3 lg:sticky lg:top-[var(--builder-chrome,7.5rem)] lg:max-h-[calc(100dvh-var(--builder-chrome,7.5rem))] lg:overflow-y-auto",
         className,
       )}
     >

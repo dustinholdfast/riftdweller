@@ -4,7 +4,7 @@ Local-first deck builder for the [Riftbound](https://playriftbound.com) TCG.
 
 Search the live card pool, assemble a legal constructed list (1 Legend + 1 Chosen Champion + 40-card Main Deck + 12-card Rune Deck + up to 3 Battlefields), see legality and stats, persist decks on-device, and export JSON or plain text.
 
-**This is an unofficial fan project.** It is not affiliated with, endorsed by, or associated with Riot Games or Riftbound. Card data comes from the public [RiftScribe](https://riftscribe.gg) API.
+**This is an unofficial fan project.** It is not affiliated with, endorsed by, or associated with Riot Games or Riftbound. Card data comes from the public [RiftScribe](https://riftscribe.gg) API. No Riot assets are rehosted here; card images are hotlinked from the RiftScribe CDN.
 
 ## Setup
 
@@ -15,7 +15,7 @@ npm install
 npm run dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000).
+Open [http://localhost:3000](http://localhost:3000). The first visit crawls the public card list through the local `/api/proxy` route and stores it in IndexedDB (~1,180 cards). Later visits paint from that cache.
 
 | Script | What it does |
 | --- | --- |
@@ -24,7 +24,51 @@ Open [http://localhost:3000](http://localhost:3000).
 | `npm run start` | Serve the production build |
 | `npm run lint` | ESLint |
 | `npm run typecheck` | `tsc --noEmit` |
-| `npm test` | Vitest (unit tests land in later PRs) |
+| `npm test` | Vitest |
+
+## How to use the builder
+
+Desktop and tablet use a split view: card browser on the left, five-zone deck panel on the right. Below `md` a **Browse / Deck / Stats** control stacks the same panes.
+
+1. **Find cards.** Type in the search box (name or id, 150 ms debounce). Filters AND across facets and OR within a facet. **Show variants** and **Show tokens** are off by default.
+2. **Add cards.** Click a tile to add it to the matching zone (Legend, Champion crown, Main, Runes, Battlefields). Shift-click adds up to three legal copies. Magnifier or a long-press opens a cache-first preview.
+3. **Edit quantities.** Use `+` / `−` on a Main or Rune row. Focus the row and use the keyboard:
+   - `+` or `=` increment
+   - `-` decrement
+   - `1` / `2` / `3` set that many copies
+   - `Backspace` decrement (or remove a single-slot row)
+   - `c` clear the row
+4. **Save.** Header **New / Save / Save As / Load / Delete** writes named lists to `localStorage`. The open draft autosaves. New and Load confirm if the draft is dirty.
+5. **Check legality.** The sticky banner flags missing pieces, counts, the 3-copy name cap (Main + Chosen Champion), domain identity, banned cards, and battlefield warnings. Domain counts and the energy curve sit in the deck panel (or the Stats tab on small screens).
+
+## Cache and refresh
+
+- The full mapped pool lives under the IndexedDB key `riftdweller:cards:v1`.
+- A cache hit paints the builder immediately. If the cache is older than 24 hours or `X-Total-Count` has drifted, a background refresh runs without blocking the UI.
+- **Refresh** in the header does a blocking crawl with `Fetching n/total` on the chip. The builder stays mounted.
+- If the crawl fails but a cache exists, the chip reads `Offline · cached …` and a toast keeps you on the cached pool.
+- **Clear card cache** on the route error screen deletes the IndexedDB pool (not saved decks) so a bad cache cannot brick the app.
+
+## Export
+
+**Export** copies or downloads:
+
+- **JSON** — the full hydrated deck (cards, quantities, notes).
+- **Text** — one `qty<space>name` line per entry, e.g. `3 Jinx, Demolitionist`.
+
+There is no share URL in this version.
+
+## Offline
+
+**Definition of done:** the app is already running (or you are on local `npm run start`), RiftScribe is unreachable, and IndexedDB has a pool. Search, build, validate, save, and export keep working. Images are best-effort.
+
+There is no service worker. A hosted cold reload with the network off will fail to load the Next document and `/api/proxy`; that is accepted. First visit still needs the network to fill the cache.
+
+### Manual checks
+
+- After the first successful fetch, disable the network: search, edit quantities, save, and export still work; images may break.
+- Resize through `md` (5/5 split, 2-column tiles) and `lg` (7/5 split, sticky deck panel).
+- Refresh the pool and confirm the open draft still hydrates.
 
 ## Push
 
@@ -38,4 +82,4 @@ Open a pull request against `main`.
 
 ## Disclaimer
 
-Unofficial fan project. Riftbound and related marks are property of their respective owners. No Riot assets are rehosted here.
+Unofficial fan project. Riftbound and related marks are property of their respective owners. Card data and images come from RiftScribe; nothing here is official or tournament-certified.

@@ -8,7 +8,10 @@ import {
   useState,
 } from "react";
 import { toast } from "sonner";
-import { BuilderHeader } from "@/components/builder/BuilderHeader";
+import {
+  BuilderHeader,
+  formatCacheAge,
+} from "@/components/builder/BuilderHeader";
 import { CardBrowser } from "@/components/builder/CardBrowser";
 import { CardPreview } from "@/components/builder/CardPreview";
 import { DeckPanel } from "@/components/builder/DeckPanel";
@@ -46,6 +49,7 @@ export function BuilderShell() {
   const [progress, setProgress] = useState<{ n: number; total: number } | null>(
     null,
   );
+  const [refreshFailed, setRefreshFailed] = useState(false);
   const [cacheMeta, setCacheMeta] = useState<CardCacheMeta | null>(null);
   const [preview, setPreview] = useState<Card | null>(null);
   const [pane, setPane] = useState<MobilePane>("browse");
@@ -79,11 +83,15 @@ export function BuilderShell() {
         if (!cancelled && stale) {
           setRefreshing(true);
           try {
+            let fellBack = false;
             const fresh = await loadCardPool({
               force: false,
               allowBackground: true,
               onProgress: (n, total) => {
                 if (!cancelled) setProgress({ n, total });
+              },
+              onFallback: () => {
+                fellBack = true;
               },
             });
             if (cancelled) return;
@@ -91,6 +99,20 @@ export function BuilderShell() {
             useDeckStore.getState().rehydrate(indexCards(fresh));
             const rec = await peekCardPool();
             if (rec) setCacheMeta(getCachedMeta(rec));
+            setRefreshFailed(fellBack);
+            if (fellBack) {
+              toast.message(
+                rec
+                  ? `Showing cached pool from ${formatCacheAge(rec.fetchedAt)}.`
+                  : "Showing cached pool.",
+              );
+            }
+          } catch (e) {
+            if (!cancelled) {
+              setRefreshFailed(true);
+              const message = e instanceof Error ? e.message : "Refresh failed";
+              toast.error(message);
+            }
           } finally {
             if (!cancelled) {
               setRefreshing(false);
@@ -149,15 +171,28 @@ export function BuilderShell() {
   const handleRefresh = useCallback(async () => {
     setRefreshing(true);
     try {
+      let fellBack = false;
       const fresh = await loadCardPool({
         force: true,
         onProgress: (n, total) => setProgress({ n, total }),
+        onFallback: () => {
+          fellBack = true;
+        },
       });
       setPool(fresh);
       useDeckStore.getState().rehydrate(indexCards(fresh));
       const rec = await peekCardPool();
       if (rec) setCacheMeta(getCachedMeta(rec));
+      setRefreshFailed(fellBack);
+      if (fellBack) {
+        toast.message(
+          rec
+            ? `Showing cached pool from ${formatCacheAge(rec.fetchedAt)}.`
+            : "Showing cached pool.",
+        );
+      }
     } catch (e) {
+      setRefreshFailed(true);
       const message = e instanceof Error ? e.message : "Refresh failed";
       toast.error(message);
     } finally {
@@ -218,6 +253,7 @@ export function BuilderShell() {
           refreshing={refreshing}
           progress={progress}
           poolSize={cards.length}
+          refreshFailed={refreshFailed}
           onRefresh={() => {
             void handleRefresh();
           }}
@@ -237,8 +273,12 @@ export function BuilderShell() {
             </TabsList>
           </Tabs>
         ) : null}
-        <div className="grid flex-1 gap-4 md:grid-cols-[5fr_5fr] lg:grid-cols-[7fr_5fr]">
-          <div className={pane === "browse" ? undefined : "hidden md:block"}>
+        <div className="grid min-w-0 flex-1 gap-4 md:grid-cols-[minmax(0,5fr)_minmax(0,5fr)] lg:grid-cols-[minmax(0,7fr)_minmax(0,5fr)]">
+          <div
+            className={
+              pane === "browse" ? "min-w-0" : "hidden min-w-0 md:block"
+            }
+          >
             <CardBrowser
               cards={cards}
               onAdd={handleAdd}
@@ -246,7 +286,9 @@ export function BuilderShell() {
               onSetChampion={handleSetChampion}
             />
           </div>
-          <div className={pane === "deck" ? undefined : "hidden md:block"}>
+          <div
+            className={pane === "deck" ? "min-w-0" : "hidden min-w-0 md:block"}
+          >
             <DeckPanel />
           </div>
           {showStats ? <DeckStats /> : null}

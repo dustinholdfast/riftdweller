@@ -22,17 +22,25 @@ export function ZoneMain() {
     ? normalizeCardName(deck.chosenChampion.name)
     : null;
 
-  function increment(entry: DeckEntry) {
-    const nameQty = mainNameCounts(deck).get(normalizeCardName(entry.card.name)) ?? 0;
-    if (nameQty + 1 > MAX_COPIES_BY_NAME) {
+  function setQuantity(entry: DeckEntry, qty: number) {
+    if (qty === entry.quantity) return;
+    if (qty < 1) {
+      setMainQuantity(entry.card.name, 0);
+      return;
+    }
+    const nameQty =
+      mainNameCounts(deck).get(normalizeCardName(entry.card.name)) ?? 0;
+    const others = nameQty - entry.quantity;
+    if (others + qty > MAX_COPIES_BY_NAME) {
       toast.error(`At most ${MAX_COPIES_BY_NAME} copies of ${entry.card.name}.`);
       return;
     }
-    if (mainSlotsRemaining(deck) < 1) {
+    const delta = qty - entry.quantity;
+    if (delta > 0 && mainSlotsRemaining(deck) < delta) {
       toast.error("Main Deck is full (40).");
       return;
     }
-    setMainQuantity(entry.card.name, entry.quantity + 1);
+    setMainQuantity(entry.card.name, qty);
   }
 
   return (
@@ -58,10 +66,11 @@ export function ZoneMain() {
                   card={entry.card}
                   quantity={entry.quantity}
                   crowned={champKey === key}
-                  onIncrement={() => increment(entry)}
+                  onIncrement={() => setQuantity(entry, entry.quantity + 1)}
                   onDecrement={() =>
                     setMainQuantity(entry.card.name, entry.quantity - 1)
                   }
+                  onSetQuantity={(qty) => setQuantity(entry, qty)}
                   onRemove={() => setMainQuantity(entry.card.name, 0)}
                   onCrown={
                     entry.card.type === "Unit"

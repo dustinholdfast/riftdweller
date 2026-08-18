@@ -1,13 +1,17 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { get, set } from "idb-keyval";
+import { del, get, set } from "idb-keyval";
 import { fetchAllCards, listCards } from "@/lib/api";
 import {
   CARD_CACHE_KEY,
   CARD_CACHE_TTL_MS,
+  clearCardCache,
   countDrifted,
+  getCardPoolState,
   isStale,
   loadCardPool,
   peekCardPool,
+  setPool,
+  setReady,
   type CardCacheRecord,
 } from "@/lib/cardPool";
 import { jinxDemoOgn, looseCannon } from "./fixtures/cards";
@@ -15,6 +19,7 @@ import { jinxDemoOgn, looseCannon } from "./fixtures/cards";
 vi.mock("idb-keyval", () => ({
   get: vi.fn(),
   set: vi.fn(),
+  del: vi.fn(),
 }));
 
 vi.mock("@/lib/api", () => ({
@@ -24,6 +29,7 @@ vi.mock("@/lib/api", () => ({
 
 const getMock = vi.mocked(get);
 const setMock = vi.mocked(set);
+const delMock = vi.mocked(del);
 const fetchAllMock = vi.mocked(fetchAllCards);
 const listCardsMock = vi.mocked(listCards);
 
@@ -41,9 +47,11 @@ function record(over: Partial<CardCacheRecord> = {}): CardCacheRecord {
 beforeEach(() => {
   getMock.mockReset();
   setMock.mockReset();
+  delMock.mockReset();
   fetchAllMock.mockReset();
   listCardsMock.mockReset();
   setMock.mockResolvedValue(undefined);
+  delMock.mockResolvedValue(undefined);
 });
 
 describe("loadCardPool", () => {
@@ -97,10 +105,25 @@ describe("loadCardPool", () => {
     const cached = record();
     getMock.mockResolvedValue(cached);
     fetchAllMock.mockRejectedValue(new Error("offline"));
+    const onFallback = vi.fn();
 
-    const cards = await loadCardPool({ force: true });
+    const cards = await loadCardPool({ force: true, onFallback });
 
     expect(cards).toEqual(cached.cards);
+    expect(onFallback).toHaveBeenCalledOnce();
+  });
+
+  it("clears the IDB pool and in-memory singleton", async () => {
+    setPool([looseCannon]);
+    setReady(true);
+    await clearCardCache();
+    expect(delMock).toHaveBeenCalledWith(CARD_CACHE_KEY);
+    expect(getCardPoolState()).toEqual({
+      cards: [],
+      ready: false,
+      refreshing: false,
+      blocking: false,
+    });
   });
 
   it("throws when the crawl fails and there is no cache", async () => {
