@@ -235,6 +235,38 @@ describe("useDeckStore undo slot", () => {
     expect(restored.deck.chosenChampion).toBeNull();
   });
 
+  it("same-id setLegend / setChosenChampion do not clobber the undo slot", () => {
+    useDeckStore.getState().setLegend(looseCannon);
+    useDeckStore.getState().setChosenChampion(jinxRebel);
+    useDeckStore.getState().setChosenChampion(jinxRebel);
+    useDeckStore.getState().setLegend(looseCannon);
+
+    expect(useDeckStore.getState().undo(index)).toBe(true);
+    expect(useDeckStore.getState().deck.chosenChampion).toBeNull();
+    expect(useDeckStore.getState().deck.legend?.id).toBe(looseCannon.id);
+  });
+
+  it("same qty setMainQuantity does not clobber the undo slot", () => {
+    expect(useDeckStore.getState().addCard(jinxDemoOgn).ok).toBe(true);
+    useDeckStore.getState().setMainQuantity(jinxDemoOgn.name, 2);
+    useDeckStore.getState().setMainQuantity(jinxDemoOgn.name, 2);
+
+    expect(useDeckStore.getState().undo(index)).toBe(true);
+    expect(useDeckStore.getState().deck.main[0]?.quantity).toBe(1);
+  });
+
+  it("qty 0 uses a Removed label", () => {
+    const message = vi.spyOn(toast, "message").mockImplementation(() => "");
+    expect(useDeckStore.getState().addCard(jinxDemoOgn).ok).toBe(true);
+    useDeckStore.getState().setMainQuantity(jinxDemoOgn.name, 0);
+    expect(message).toHaveBeenCalledWith(
+      `Removed ${jinxDemoOgn.name}`,
+      expect.objectContaining({ action: expect.any(Object) }),
+    );
+    expect(useDeckStore.getState().deck.main).toEqual([]);
+    message.mockRestore();
+  });
+
   it("applyStored defaults dirty to true and accepts dirty: false", () => {
     const stored = toStoredDeck({
       ...useDeckStore.getState().deck,

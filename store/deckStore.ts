@@ -55,7 +55,6 @@ function nowIso(): string {
   return new Date().toISOString();
 }
 
-/** Snapshot the current deck. Call BEFORE a successful in-scope mutation. */
 export function capture(label: string): () => void {
   const prev = undoSlot;
   undoSlot = { label, stored: toStoredDeck(useDeckStore.getState().deck) };
@@ -255,6 +254,7 @@ export const useDeckStore = create<DeckStore>((set, get) => ({
   },
 
   setLegend: (card) => {
+    if ((get().deck.legend?.id ?? null) === (card?.id ?? null)) return;
     const label = card ? "Set Legend" : "Cleared Legend";
     capture(label);
     const deck = { ...get().deck, legend: card, updatedAt: nowIso() };
@@ -264,6 +264,7 @@ export const useDeckStore = create<DeckStore>((set, get) => ({
   },
 
   setChosenChampion: (card) => {
+    if ((get().deck.chosenChampion?.id ?? null) === (card?.id ?? null)) return;
     const label = card ? "Set Champion" : "Cleared Champion";
     capture(label);
     const deck = { ...get().deck, chosenChampion: card, updatedAt: nowIso() };
@@ -353,9 +354,13 @@ export const useDeckStore = create<DeckStore>((set, get) => ({
   },
 
   setMainQuantity: (name, qty) => {
+    const current = get().deck.main.find(
+      (e) => normalizeCardName(e.card.name) === normalizeCardName(name),
+    );
+    if (!current || current.quantity === qty) return;
     const main = bumpQty(get().deck.main, name, qty);
     if (!main) return;
-    const label = `Set ${name} to ${qty}`;
+    const label = qty < 1 ? `Removed ${name}` : `Set ${name} to ${qty}`;
     capture(label);
     const deck = { ...get().deck, main, updatedAt: nowIso() };
     set({ deck, dirty: true });
@@ -364,9 +369,13 @@ export const useDeckStore = create<DeckStore>((set, get) => ({
   },
 
   setRuneQuantity: (name, qty) => {
+    const current = get().deck.runes.find(
+      (e) => normalizeCardName(e.card.name) === normalizeCardName(name),
+    );
+    if (!current || current.quantity === qty) return;
     const runes = bumpQty(get().deck.runes, name, qty);
     if (!runes) return;
-    const label = `Set ${name} to ${qty}`;
+    const label = qty < 1 ? `Removed ${name}` : `Set ${name} to ${qty}`;
     capture(label);
     const deck = { ...get().deck, runes, updatedAt: nowIso() };
     set({ deck, dirty: true });
