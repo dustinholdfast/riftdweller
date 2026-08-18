@@ -1,7 +1,9 @@
 "use client";
 
-import { RefreshCw } from "lucide-react";
+import { useState } from "react";
+import { Download, RefreshCw } from "lucide-react";
 import { DeckSwitcher } from "@/components/builder/DeckSwitcher";
+import { ExportModal } from "@/components/builder/ExportModal";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -24,6 +26,7 @@ export function BuilderHeader({
 }) {
   const name = useDeckStore((s) => s.deck.name);
   const renameDeck = useDeckStore((s) => s.renameDeck);
+  const [exportOpen, setExportOpen] = useState(false);
 
   return (
     <header className="border-b bg-background/95 backdrop-blur">
@@ -39,6 +42,15 @@ export function BuilderHeader({
         />
         <DeckSwitcher />
         <div className="ml-auto flex flex-wrap items-center gap-2">
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            onClick={() => setExportOpen(true)}
+          >
+            <Download />
+            Export
+          </Button>
           <CacheChip
             meta={cacheMeta}
             refreshing={refreshing}
@@ -57,6 +69,7 @@ export function BuilderHeader({
           </Button>
         </div>
       </div>
+      <ExportModal open={exportOpen} onOpenChange={setExportOpen} />
     </header>
   );
 }
