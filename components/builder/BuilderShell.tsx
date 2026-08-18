@@ -6,7 +6,9 @@ import { BuilderHeader } from "@/components/builder/BuilderHeader";
 import { CardBrowser } from "@/components/builder/CardBrowser";
 import { CardPreview } from "@/components/builder/CardPreview";
 import { DeckPanel } from "@/components/builder/DeckPanel";
+import { DeckStats } from "@/components/builder/DeckStats";
 import { EmptyState } from "@/components/builder/EmptyState";
+import { LegalityBanner } from "@/components/builder/LegalityBanner";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useCardPool } from "@/hooks/useCardPool";
 import { useMediaQuery } from "@/hooks/useMediaQuery";
@@ -189,15 +191,18 @@ export function BuilderShell() {
 
   return (
     <div className="flex min-h-screen flex-col">
-      <BuilderHeader
-        cacheMeta={cacheMeta}
-        refreshing={refreshing}
-        progress={progress}
-        poolSize={cards.length}
-        onRefresh={() => {
-          void handleRefresh();
-        }}
-      />
+      <div className="sticky top-0 z-20">
+        <BuilderHeader
+          cacheMeta={cacheMeta}
+          refreshing={refreshing}
+          progress={progress}
+          poolSize={cards.length}
+          onRefresh={() => {
+            void handleRefresh();
+          }}
+        />
+        <LegalityBanner />
+      </div>
       <main className="mx-auto flex w-full max-w-[1600px] flex-1 flex-col gap-4 p-4">
         {!mdUp ? (
           <Tabs
@@ -223,11 +228,7 @@ export function BuilderShell() {
           <div className={pane === "deck" ? undefined : "hidden md:block"}>
             <DeckPanel />
           </div>
-          {showStats ? (
-            <p className="py-8 text-center text-sm text-muted-foreground">
-              Stats and legality land in a later update.
-            </p>
-          ) : null}
+          {showStats ? <DeckStats /> : null}
         </div>
       </main>
       <CardPreview

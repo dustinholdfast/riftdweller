@@ -1,6 +1,7 @@
 "use client";
 
 import { DeckNotes } from "@/components/builder/DeckNotes";
+import { DeckStats } from "@/components/builder/DeckStats";
 import { ZoneBattlefields } from "@/components/builder/ZoneBattlefields";
 import { ZoneChampion } from "@/components/builder/ZoneChampion";
 import { ZoneLegend } from "@/components/builder/ZoneLegend";
@@ -12,7 +13,7 @@ export function DeckPanel({ className }: { className?: string }) {
   return (
     <aside
       className={cn(
-        "flex h-fit flex-col gap-3 md:sticky md:top-16 md:max-h-[calc(100dvh-4.5rem)] md:overflow-y-auto",
+        "flex h-fit flex-col gap-3 md:sticky md:top-28 md:max-h-[calc(100dvh-7.5rem)] md:overflow-y-auto",
         className,
       )}
     >
@@ -22,6 +23,7 @@ export function DeckPanel({ className }: { className?: string }) {
       <ZoneRunes />
       <ZoneBattlefields />
       <DeckNotes />
+      <DeckStats />
     </aside>
   );
 }

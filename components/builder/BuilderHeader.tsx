@@ -25,7 +25,7 @@ export function BuilderHeader({
   const renameDeck = useDeckStore((s) => s.renameDeck);
 
   return (
-    <header className="sticky top-0 z-20 border-b bg-background/95 backdrop-blur">
+    <header className="border-b bg-background/95 backdrop-blur">
       <div className="mx-auto flex w-full max-w-[1600px] flex-wrap items-center gap-2 px-4 py-2">
         <h1 className="text-lg font-semibold tracking-tight">Riftdweller</h1>
         <Separator orientation="vertical" className="hidden h-5 sm:block" />
