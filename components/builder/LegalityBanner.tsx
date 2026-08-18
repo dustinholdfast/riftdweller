@@ -2,7 +2,10 @@
 
 import { useMemo } from "react";
 import { AlertCircle, AlertTriangle, CheckCircle2 } from "lucide-react";
-import type { BrowserCommand } from "@/lib/browserCommand";
+import {
+  issueToBrowserCommand,
+  type BrowserCommand,
+} from "@/lib/browserCommand";
 import { ownedShortIssues } from "@/lib/collection";
 import { cn } from "@/lib/utils";
 import { bannerState, validateDeck } from "@/lib/validation";
@@ -36,7 +39,6 @@ export function LegalityBanner({
   className?: string;
   onIssueActivate?: (cmd: BrowserCommand) => void;
 }) {
-  void onIssueActivate;
   const deck = useDeckStore((s) => s.deck);
   const isTracking = useCollectionStore((s) => s.isTracking);
   const generation = useCollectionStore((s) => s.generation);
@@ -71,7 +73,18 @@ export function LegalityBanner({
         {result.issues.length > 0 ? (
           <ul className="max-h-16 list-disc overflow-y-auto pl-5 text-xs leading-5">
             {result.issues.map((issue, i) => (
-              <li key={`${issue.code}-${issue.message}-${i}`}>{issue.message}</li>
+              <li key={`${issue.code}-${issue.message}-${i}`}>
+                <button
+                  type="button"
+                  className="text-left underline-offset-2 hover:underline"
+                  onClick={() => {
+                    const cmd = issueToBrowserCommand(issue);
+                    if (cmd) onIssueActivate?.(cmd);
+                  }}
+                >
+                  {issue.message}
+                </button>
+              </li>
             ))}
           </ul>
         ) : null}
