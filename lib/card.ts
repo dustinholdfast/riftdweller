@@ -1,4 +1,5 @@
 import { CARD_TYPES, type Card, type CardType } from "@/types/card";
+import type { Deck } from "@/types/deck";
 
 const CARD_TYPE_SET = new Set<string>(CARD_TYPES);
 
@@ -169,4 +170,37 @@ export function isHiddenVariant(card: Card, showVariants: boolean): boolean {
 
 export function normalizeCardName(name: string): string {
   return name.trim().toLowerCase().replace(/\s+/g, " ");
+}
+
+export function mainNameCounts(deck: Deck): Map<string, number> {
+  const m = new Map<string, number>();
+  const add = (name: string, n: number) => {
+    const k = normalizeCardName(name);
+    m.set(k, (m.get(k) ?? 0) + n);
+  };
+  for (const e of deck.main) add(e.card.name, e.quantity);
+  if (deck.chosenChampion) add(deck.chosenChampion.name, 1);
+  return m;
+}
+
+export type ChampionMatch = "match" | "mismatch" | "unknown";
+
+export function championTag(card: Card): string | null {
+  const tagged = (card.tags ?? [])
+    .map((t) => t.trim())
+    .find((t) => t.length > 0);
+  if (tagged) return normalizeCardName(tagged);
+  const m = card.name.match(/^(.+?),\s+\S/);
+  return m ? normalizeCardName(m[1]) : null;
+}
+
+export function matchChosenChampion(
+  legend: Card | null,
+  champ: Card | null,
+): ChampionMatch {
+  if (!legend || !champ) return "unknown";
+  const a = championTag(legend);
+  const b = championTag(champ);
+  if (!a || !b) return "unknown";
+  return a === b ? "match" : "mismatch";
 }

@@ -9,8 +9,8 @@ export default defineConfig({
   plugins: [react()],
   test: {
     environment: "jsdom",
+    setupFiles: ["test/setup.ts"],
     include: ["test/**/*.test.{ts,tsx}"],
-    passWithNoTests: true,
   },
   resolve: {
     alias: {
