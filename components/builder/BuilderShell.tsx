@@ -185,8 +185,6 @@ export function BuilderShell() {
     );
   }
 
-  const showBrowser = mdUp || pane === "browse";
-  const showDeck = mdUp || pane === "deck";
   const showStats = !mdUp && pane === "stats";
 
   return (
@@ -214,15 +212,17 @@ export function BuilderShell() {
           </Tabs>
         ) : null}
         <div className="grid flex-1 gap-4 md:grid-cols-[5fr_5fr] lg:grid-cols-[7fr_5fr]">
-          {showBrowser ? (
+          <div className={pane === "browse" ? undefined : "hidden md:block"}>
             <CardBrowser
               cards={cards}
               onAdd={handleAdd}
               onPreview={setPreview}
               onSetChampion={handleSetChampion}
             />
-          ) : null}
-          {showDeck ? <DeckPanel /> : null}
+          </div>
+          <div className={pane === "deck" ? undefined : "hidden md:block"}>
+            <DeckPanel />
+          </div>
           {showStats ? (
             <p className="py-8 text-center text-sm text-muted-foreground">
               Stats and legality land in a later update.

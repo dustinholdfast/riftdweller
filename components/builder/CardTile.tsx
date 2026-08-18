@@ -137,7 +137,7 @@ export function CardTile({
                 type="button"
                 size="icon-xs"
                 variant="secondary"
-                className="pointer-events-auto absolute bottom-1 left-1 z-10 opacity-0 transition group-focus-within:opacity-100 group-hover:opacity-100"
+                className="pointer-events-none absolute bottom-1 left-1 z-10 opacity-0 transition group-focus-within:pointer-events-auto group-focus-within:opacity-100 group-hover:pointer-events-auto group-hover:opacity-100 [@media(hover:none)]:pointer-events-auto [@media(hover:none)]:opacity-100"
                 onClick={() => onSetChampion(card)}
                 aria-label={`Set ${card.name} as Chosen Champion`}
               >

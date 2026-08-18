@@ -21,11 +21,7 @@ export function ZoneChampion() {
         </span>
       </header>
       {champion ? (
-        <DeckRow
-          card={champion}
-          crowned
-          onRemove={() => setChosenChampion(null)}
-        />
+        <DeckRow card={champion} onRemove={() => setChosenChampion(null)} />
       ) : (
         <p className="text-xs text-muted-foreground">
           Crown a Unit to set the Chosen Champion.
