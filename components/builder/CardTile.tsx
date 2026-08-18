@@ -70,6 +70,9 @@ export const CardTile = memo(function CardTile({
     };
   }, []);
 
+  const setCaption = `${card.set_id} #${card.collector_number}${
+    card.variant ? ` ${card.variant}` : ""
+  }`;
   const addable = onAdd != null;
   const pointerHandlers = {
     onPointerDown: () => {
@@ -88,7 +91,7 @@ export const CardTile = memo(function CardTile({
   return (
     <article
       className="group relative overflow-hidden rounded-lg border bg-card text-left shadow-sm"
-      title={`${card.name} · ${card.set_id} #${card.collector_number}`}
+      title={`${card.name} · ${setCaption}`}
     >
       <div
         role={addable ? "button" : undefined}
@@ -132,10 +135,26 @@ export const CardTile = memo(function CardTile({
             />
           ) : (
             <div className="flex size-full flex-col items-center justify-center gap-1 p-2 text-center">
-              <span className="text-sm font-medium">{card.name}</span>
+              <div className="flex items-center justify-center gap-1">
+                <span className="text-sm font-medium">{card.name}</span>
+                {ownedQty != null && ownedQty > 0 && !showStepper ? (
+                  <Badge
+                    variant="secondary"
+                    className="shrink-0"
+                    title={`Own ${ownedQty}`}
+                  >
+                    {ownedQty}
+                  </Badge>
+                ) : null}
+              </div>
               <span className="text-xs text-muted-foreground">
                 {card.type ?? "Unknown"}
               </span>
+              {showStepper ? (
+                <span className="text-[10px] text-muted-foreground">
+                  {setCaption}
+                </span>
+              ) : null}
               <span
                 className="rounded-full px-2 py-0.5 text-[10px] font-medium text-white"
                 style={{ backgroundColor: domainColor(domain) }}
@@ -162,8 +181,7 @@ export const CardTile = memo(function CardTile({
                 </div>
                 {showStepper ? (
                   <div className="truncate text-[10px] text-white/80">
-                    {card.set_id} #{card.collector_number}
-                    {card.variant ? ` ${card.variant}` : ""}
+                    {setCaption}
                   </div>
                 ) : null}
               </div>

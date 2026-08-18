@@ -8,7 +8,23 @@ import type { Card } from "@/types/card";
 
 export const ROW_ESTIMATE_ART = 292;
 export const ROW_ESTIMATE_STEPPER = 336;
+/** 2-col tiles are wider; slight over-estimate so unmeasured rows do not overlap. */
+export const ROW_ESTIMATE_ART_2COL = 440;
+export const ROW_ESTIMATE_STEPPER_2COL = 484;
+/** 3-col sm full-bleed can exceed the 4-col base. */
+export const ROW_ESTIMATE_ART_3COL = 356;
+export const ROW_ESTIMATE_STEPPER_3COL = 400;
 const OVERSCAN = 5;
+
+export function estimateRowSize(showStepper: boolean, columns: number): number {
+  if (columns <= 2) {
+    return showStepper ? ROW_ESTIMATE_STEPPER_2COL : ROW_ESTIMATE_ART_2COL;
+  }
+  if (columns === 3) {
+    return showStepper ? ROW_ESTIMATE_STEPPER_3COL : ROW_ESTIMATE_ART_3COL;
+  }
+  return showStepper ? ROW_ESTIMATE_STEPPER : ROW_ESTIMATE_ART;
+}
 
 export function CardGrid({
   cards,
@@ -32,8 +48,7 @@ export function CardGrid({
   const virtualizer = useVirtualizer({
     count: rowCount,
     getScrollElement: () => scrollRef.current,
-    estimateSize: () =>
-      showStepper ? ROW_ESTIMATE_STEPPER : ROW_ESTIMATE_ART,
+    estimateSize: () => estimateRowSize(showStepper, columns),
     overscan: OVERSCAN,
   });
 
