@@ -6,7 +6,8 @@ import { CardTile } from "@/components/builder/CardTile";
 import { useGridColumns } from "@/hooks/useGridColumns";
 import type { Card } from "@/types/card";
 
-const ROW_ESTIMATE = 360;
+export const ROW_ESTIMATE_ART = 292;
+export const ROW_ESTIMATE_STEPPER = 336;
 const OVERSCAN = 5;
 
 export function CardGrid({
@@ -31,7 +32,8 @@ export function CardGrid({
   const virtualizer = useVirtualizer({
     count: rowCount,
     getScrollElement: () => scrollRef.current,
-    estimateSize: () => ROW_ESTIMATE,
+    estimateSize: () =>
+      showStepper ? ROW_ESTIMATE_STEPPER : ROW_ESTIMATE_ART,
     overscan: OVERSCAN,
   });
 

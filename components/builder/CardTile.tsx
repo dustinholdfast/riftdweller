@@ -86,7 +86,10 @@ export const CardTile = memo(function CardTile({
   };
 
   return (
-    <article className="group relative overflow-hidden rounded-lg border bg-card text-left shadow-sm">
+    <article
+      className="group relative overflow-hidden rounded-lg border bg-card text-left shadow-sm"
+      title={`${card.name} · ${card.set_id} #${card.collector_number}`}
+    >
       <div
         role={addable ? "button" : undefined}
         tabIndex={addable ? 0 : undefined}
@@ -151,17 +154,18 @@ export const CardTile = memo(function CardTile({
               {card.stats.energy}
             </Badge>
           ) : null}
-        </div>
-        <div className="flex items-start gap-1.5 p-2">
-          <span
-            className="mt-1 size-2 shrink-0 rounded-full"
-            style={{ backgroundColor: domainColor(domain) }}
-            title={domain}
-          />
-          <div className="min-w-0 flex-1">
-            <div className="flex items-center gap-1">
-              <div className="truncate text-sm leading-tight font-medium">
-                {card.name}
+          {src ? (
+            <div className="pointer-events-none absolute inset-x-0 bottom-0 flex items-end gap-1 bg-gradient-to-t from-black/80 to-transparent px-1.5 pb-1.5 pt-8">
+              <div className="min-w-0 flex-1">
+                <div className="truncate text-[11px] font-medium text-white">
+                  {card.name}
+                </div>
+                {showStepper ? (
+                  <div className="truncate text-[10px] text-white/80">
+                    {card.set_id} #{card.collector_number}
+                    {card.variant ? ` ${card.variant}` : ""}
+                  </div>
+                ) : null}
               </div>
               {ownedQty != null && ownedQty > 0 && !showStepper ? (
                 <Badge
@@ -173,10 +177,7 @@ export const CardTile = memo(function CardTile({
                 </Badge>
               ) : null}
             </div>
-            <div className="truncate text-xs text-muted-foreground">
-              {card.type ?? "—"} · {card.set_id}
-            </div>
-          </div>
+          ) : null}
         </div>
       </div>
       <div className="pointer-events-none absolute inset-x-0 top-0 aspect-[5/7]">
@@ -186,7 +187,7 @@ export const CardTile = memo(function CardTile({
             size="icon-xs"
             variant="secondary"
             title="Set as Chosen Champion"
-            className="pointer-events-none absolute bottom-1 left-1 z-10 opacity-0 transition group-focus-within:pointer-events-auto group-focus-within:opacity-100 group-hover:pointer-events-auto group-hover:opacity-100 [@media(hover:none)]:pointer-events-auto [@media(hover:none)]:opacity-100"
+            className="pointer-events-none absolute top-8 left-1 z-10 opacity-0 transition group-focus-within:pointer-events-auto group-focus-within:opacity-100 group-hover:pointer-events-auto group-hover:opacity-100 [@media(hover:none)]:pointer-events-auto [@media(hover:none)]:opacity-100"
             onClick={() => onSetChampion(card)}
             aria-label={`Set ${card.name} as Chosen Champion`}
           >
@@ -198,7 +199,7 @@ export const CardTile = memo(function CardTile({
           size="icon-xs"
           variant="secondary"
           title="Preview"
-          className="pointer-events-auto absolute right-1 bottom-1 z-10 opacity-0 transition group-focus-within:opacity-100 group-hover:opacity-100"
+          className="pointer-events-auto absolute top-8 right-1 z-10 opacity-0 transition group-focus-within:opacity-100 group-hover:opacity-100"
           onClick={() => onPreview(card)}
           aria-label={`Preview ${card.name}`}
         >
