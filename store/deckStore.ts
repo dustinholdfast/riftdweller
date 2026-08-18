@@ -1,4 +1,5 @@
 import { create } from "zustand";
+import { toast } from "sonner";
 import { normalizeCardName } from "@/lib/card";
 import { addCardToDeck, emptyDeck } from "@/lib/deck";
 import { newId } from "@/lib/id";
@@ -23,6 +24,12 @@ export interface DeckStore {
 
   hydrateFromStorage: (index: CardIndex) => void;
   rehydrate: (index: CardIndex) => void;
+  applyStored: (
+    stored: StoredDeck,
+    index: CardIndex,
+    opts?: { dirty?: boolean },
+  ) => void;
+  undo: (index: CardIndex) => boolean;
   newDeck: () => void;
   loadDeck: (id: string, index: CardIndex) => void;
   saveDeck: () => void;
@@ -41,9 +48,39 @@ export interface DeckStore {
 }
 
 let draftTimer: ReturnType<typeof setTimeout> | null = null;
+let undoSlot: { label: string; stored: StoredDeck } | null = null;
+let lastCardIndex: CardIndex = { byId: new Map(), byName: new Map() };
 
 function nowIso(): string {
   return new Date().toISOString();
+}
+
+/** Snapshot the current deck. Call BEFORE a successful in-scope mutation. */
+export function capture(label: string): () => void {
+  const prev = undoSlot;
+  undoSlot = { label, stored: toStoredDeck(useDeckStore.getState().deck) };
+  return () => {
+    undoSlot = prev;
+  };
+}
+
+export function clearUndoSlot(): void {
+  undoSlot = null;
+}
+
+export function toastUndo(label: string): void {
+  toast.message(label, {
+    action: {
+      label: "Undo",
+      onClick: () => {
+        if (undoSlot == null) {
+          toast.error("Nothing to undo.");
+          return;
+        }
+        useDeckStore.getState().undo(lastCardIndex);
+      },
+    },
+  });
 }
 
 export function cancelDraftAutosave(): void {
@@ -91,6 +128,7 @@ export const useDeckStore = create<DeckStore>((set, get) => ({
   dirty: false,
 
   hydrateFromStorage: (index) => {
+    lastCardIndex = index;
     const saved = readSavedDecks();
     const draft = readDraft();
     const deck = draft ? hydrateDeck(draft, index) : emptyDeck();
@@ -105,21 +143,51 @@ export const useDeckStore = create<DeckStore>((set, get) => ({
   },
 
   rehydrate: (index) => {
+    lastCardIndex = index;
     set({ deck: hydrateDeck(toStoredDeck(get().deck), index) });
   },
 
+  applyStored: (stored, index, opts) => {
+    lastCardIndex = index;
+    const deck = hydrateDeck(stored, index);
+    const dirty = opts?.dirty ?? true;
+    const activeSavedId = get().saved.some((s) => s.id === stored.id)
+      ? stored.id
+      : null;
+    set({ deck, dirty, activeSavedId });
+    scheduleDraftWrite(deck);
+  },
+
+  undo: (index) => {
+    if (undoSlot == null) return false;
+    if (index.byId.size === 0) {
+      toast.error("Can't undo until the card pool is ready.");
+      return false;
+    }
+    const slot = undoSlot;
+    get().applyStored(slot.stored, index, { dirty: true });
+    undoSlot = null;
+    return true;
+  },
+
   newDeck: () => {
+    capture("New deck");
     const deck = emptyDeck();
     persistDraftNow(deck);
     set({ deck, activeSavedId: null, dirty: false });
+    toastUndo("New deck");
   },
 
   loadDeck: (id, index) => {
     const stored = get().saved.find((s) => s.id === id);
     if (!stored) return;
+    lastCardIndex = index;
+    const label = `Loaded ${stored.name.trim() || stored.name}`;
+    capture(label);
     const deck = hydrateDeck(stored, index);
     persistDraftNow(deck);
     set({ deck, activeSavedId: id, dirty: false });
+    toastUndo(label);
   },
 
   saveDeck: () => {
@@ -187,15 +255,21 @@ export const useDeckStore = create<DeckStore>((set, get) => ({
   },
 
   setLegend: (card) => {
+    const label = card ? "Set Legend" : "Cleared Legend";
+    capture(label);
     const deck = { ...get().deck, legend: card, updatedAt: nowIso() };
     set({ deck, dirty: true });
     scheduleDraftWrite(deck);
+    toastUndo(label);
   },
 
   setChosenChampion: (card) => {
+    const label = card ? "Set Champion" : "Cleared Champion";
+    capture(label);
     const deck = { ...get().deck, chosenChampion: card, updatedAt: nowIso() };
     set({ deck, dirty: true });
     scheduleDraftWrite(deck);
+    toastUndo(label);
   },
 
   addCard: (card) => {
@@ -210,15 +284,18 @@ export const useDeckStore = create<DeckStore>((set, get) => ({
   removeCard: (zone, nameOrId) => {
     const deck = get().deck;
     let next: Deck | null = null;
+    let removedName: string | undefined;
 
     switch (zone) {
       case "legend":
         if (deck.legend && matchesCard(deck.legend, nameOrId)) {
+          removedName = deck.legend.name;
           next = { ...deck, legend: null };
         }
         break;
       case "champion":
         if (deck.chosenChampion && matchesCard(deck.chosenChampion, nameOrId)) {
+          removedName = deck.chosenChampion.name;
           next = { ...deck, chosenChampion: null };
         }
         break;
@@ -226,6 +303,7 @@ export const useDeckStore = create<DeckStore>((set, get) => ({
         const idx = deck.main.findIndex((e) => matchesCard(e.card, nameOrId));
         if (idx < 0) break;
         const entry = deck.main[idx];
+        removedName = entry.card.name;
         const main =
           entry.quantity <= 1
             ? deck.main.filter((_, i) => i !== idx)
@@ -239,6 +317,7 @@ export const useDeckStore = create<DeckStore>((set, get) => ({
         const idx = deck.runes.findIndex((e) => matchesCard(e.card, nameOrId));
         if (idx < 0) break;
         const entry = deck.runes[idx];
+        removedName = entry.card.name;
         const runes =
           entry.quantity <= 1
             ? deck.runes.filter((_, i) => i !== idx)
@@ -249,44 +328,63 @@ export const useDeckStore = create<DeckStore>((set, get) => ({
         break;
       }
       case "battlefields": {
-        const battlefields = deck.battlefields.filter(
-          (card) => !matchesCard(card, nameOrId),
+        const match = deck.battlefields.find((card) =>
+          matchesCard(card, nameOrId),
         );
-        if (battlefields.length !== deck.battlefields.length) {
-          next = { ...deck, battlefields };
-        }
+        if (!match) break;
+        removedName = match.name;
+        next = {
+          ...deck,
+          battlefields: deck.battlefields.filter(
+            (card) => !matchesCard(card, nameOrId),
+          ),
+        };
         break;
       }
     }
 
     if (!next) return;
+    const label = `Removed ${removedName}`;
+    capture(label);
     const updated = { ...next, updatedAt: nowIso() };
     set({ deck: updated, dirty: true });
     scheduleDraftWrite(updated);
+    toastUndo(label);
   },
 
   setMainQuantity: (name, qty) => {
     const main = bumpQty(get().deck.main, name, qty);
     if (!main) return;
+    const label = `Set ${name} to ${qty}`;
+    capture(label);
     const deck = { ...get().deck, main, updatedAt: nowIso() };
     set({ deck, dirty: true });
     scheduleDraftWrite(deck);
+    toastUndo(label);
   },
 
   setRuneQuantity: (name, qty) => {
     const runes = bumpQty(get().deck.runes, name, qty);
     if (!runes) return;
+    const label = `Set ${name} to ${qty}`;
+    capture(label);
     const deck = { ...get().deck, runes, updatedAt: nowIso() };
     set({ deck, dirty: true });
     scheduleDraftWrite(deck);
+    toastUndo(label);
   },
 
   removeBattlefield: (id) => {
     const { deck } = get();
-    const battlefields = deck.battlefields.filter((card) => card.id !== id);
+    const card = deck.battlefields.find((c) => c.id === id);
+    if (!card) return;
+    const battlefields = deck.battlefields.filter((c) => c.id !== id);
     if (battlefields.length === deck.battlefields.length) return;
+    const label = `Removed ${card.name}`;
+    capture(label);
     const next = { ...deck, battlefields, updatedAt: nowIso() };
     set({ deck: next, dirty: true });
     scheduleDraftWrite(next);
+    toastUndo(label);
   },
 }));

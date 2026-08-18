@@ -1,6 +1,13 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { toast } from "sonner";
+import { indexCards } from "@/lib/cardPool";
 import { mainSlotsRemaining } from "@/lib/deck";
-import { cancelDraftAutosave, useDeckStore } from "@/store/deckStore";
+import { toStoredDeck } from "@/lib/storage";
+import {
+  cancelDraftAutosave,
+  clearUndoSlot,
+  useDeckStore,
+} from "@/store/deckStore";
 import {
   altarToUnity,
   fillerUnits,
@@ -11,8 +18,19 @@ import {
   makeCard,
 } from "./fixtures/cards";
 
+const index = indexCards([
+  looseCannon,
+  jinxRebel,
+  jinxDemoOgn,
+  furyRune,
+  altarToUnity,
+]);
+
+const emptyIndex = { byId: new Map(), byName: new Map() };
+
 function resetStore() {
   cancelDraftAutosave();
+  clearUndoSlot();
   localStorage.clear();
   useDeckStore.setState({
     deck: {
@@ -144,5 +162,91 @@ describe("useDeckStore.saveDeckAs / deleteSaved", () => {
     expect(state.deck.legend?.id).toBe(looseCannon.id);
     expect(state.deck.chosenChampion?.id).toBe(jinxRebel.id);
     expect(state.deck.name).toBe("Keep draft");
+  });
+});
+
+describe("useDeckStore undo slot", () => {
+  it("captures before mutate so undo restores the previous deck", () => {
+    useDeckStore.getState().setLegend(looseCannon);
+    expect(useDeckStore.getState().deck.legend?.id).toBe(looseCannon.id);
+
+    expect(useDeckStore.getState().undo(index)).toBe(true);
+
+    const state = useDeckStore.getState();
+    expect(state.deck.legend).toBeNull();
+    expect(state.deck.id).toBe("test-deck");
+    expect(state.dirty).toBe(true);
+  });
+
+  it("addCard does not capture", () => {
+    expect(useDeckStore.getState().addCard(looseCannon).ok).toBe(true);
+    expect(useDeckStore.getState().deck.legend?.id).toBe(looseCannon.id);
+    expect(useDeckStore.getState().undo(index)).toBe(false);
+    expect(useDeckStore.getState().deck.legend?.id).toBe(looseCannon.id);
+  });
+
+  it("no-op remove does not clobber the undo slot", () => {
+    useDeckStore.getState().setLegend(looseCannon);
+    useDeckStore.getState().removeCard("main", "missing-card");
+    expect(useDeckStore.getState().deck.legend?.id).toBe(looseCannon.id);
+
+    expect(useDeckStore.getState().undo(index)).toBe(true);
+    expect(useDeckStore.getState().deck.legend).toBeNull();
+  });
+
+  it("undo with an empty index leaves the slot", () => {
+    const error = vi.spyOn(toast, "error").mockImplementation(() => "");
+    useDeckStore.getState().setLegend(looseCannon);
+
+    expect(useDeckStore.getState().undo(emptyIndex)).toBe(false);
+    expect(error).toHaveBeenCalledWith(
+      "Can't undo until the card pool is ready.",
+    );
+    expect(useDeckStore.getState().deck.legend?.id).toBe(looseCannon.id);
+
+    expect(useDeckStore.getState().undo(index)).toBe(true);
+    expect(useDeckStore.getState().deck.legend).toBeNull();
+    error.mockRestore();
+  });
+
+  it("applyStored does not capture", () => {
+    useDeckStore.getState().setLegend(looseCannon);
+    const imported = toStoredDeck({
+      ...useDeckStore.getState().deck,
+      id: "imported-deck",
+      name: "Imported",
+      legend: null,
+      chosenChampion: jinxRebel,
+    });
+
+    useDeckStore.getState().applyStored(imported, index);
+
+    const afterApply = useDeckStore.getState();
+    expect(afterApply.deck.name).toBe("Imported");
+    expect(afterApply.deck.legend).toBeNull();
+    expect(afterApply.deck.chosenChampion?.id).toBe(jinxRebel.id);
+    expect(afterApply.dirty).toBe(true);
+
+    expect(useDeckStore.getState().undo(index)).toBe(true);
+    const restored = useDeckStore.getState();
+    expect(restored.deck.id).toBe("test-deck");
+    expect(restored.deck.name).toBe("Untitled Deck");
+    expect(restored.deck.legend).toBeNull();
+    expect(restored.deck.chosenChampion).toBeNull();
+  });
+
+  it("applyStored defaults dirty to true and accepts dirty: false", () => {
+    const stored = toStoredDeck({
+      ...useDeckStore.getState().deck,
+      name: "From storage",
+      legend: looseCannon,
+    });
+    useDeckStore.setState({ dirty: false });
+    useDeckStore.getState().applyStored(stored, index);
+    expect(useDeckStore.getState().dirty).toBe(true);
+    expect(useDeckStore.getState().deck.legend?.id).toBe(looseCannon.id);
+
+    useDeckStore.getState().applyStored(stored, index, { dirty: false });
+    expect(useDeckStore.getState().dirty).toBe(false);
   });
 });

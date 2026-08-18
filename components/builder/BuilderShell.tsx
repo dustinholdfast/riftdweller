@@ -37,7 +37,7 @@ import {
   type CardCacheMeta,
 } from "@/lib/cardPool";
 import { useCollectionStore } from "@/store/collectionStore";
-import { useDeckStore } from "@/store/deckStore";
+import { capture, toastUndo, useDeckStore } from "@/store/deckStore";
 import type { Card } from "@/types/card";
 
 type MobilePane = "browse" | "deck" | "stats";
@@ -225,6 +225,7 @@ export function BuilderShell() {
   const handleAdd = useCallback(
     (card: Card, shift = false) => {
       const times = shift ? 3 : 1;
+      const revert = capture(`Added ${card.name}`);
       let added = 0;
       let reason: string | undefined;
       for (let i = 0; i < times; i++) {
@@ -235,11 +236,15 @@ export function BuilderShell() {
         }
         added += 1;
       }
-      if (reason && added === 0) {
-        toast.error(reason);
-      } else if (reason) {
-        toast.message(reason);
+      if (added === 0) {
+        revert();
+        if (reason) toast.error(reason);
+        return;
       }
+      toastUndo(
+        added === 1 ? `Added ${card.name}` : `Added ${card.name} × ${added}`,
+      );
+      if (reason) toast.message(reason);
     },
     [addCard],
   );

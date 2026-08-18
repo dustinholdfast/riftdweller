@@ -22,6 +22,7 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { DirtyReplaceDialog } from "@/components/builder/DirtyReplaceDialog";
 import { getCardPoolState, indexCards } from "@/lib/cardPool";
 import { useDeckStore } from "@/store/deckStore";
 
@@ -62,9 +63,7 @@ export function DeckSwitcher() {
       newDeck();
       return;
     }
-    const stored = saved.find((d) => d.id === action.id);
     loadDeck(action.id, indexCards(getCardPoolState().cards));
-    toast.success(`Loaded ${stored?.name.trim() || "deck"}`);
   }
 
   function requestReplace(action: ReplaceAction) {
@@ -224,45 +223,25 @@ export function DeckSwitcher() {
         </DialogContent>
       </Dialog>
 
-      <Dialog
+      <DirtyReplaceDialog
         open={pendingReplace != null}
         onOpenChange={(open) => {
           if (!open) setPendingReplace(null);
         }}
-      >
-        <DialogContent>
-          <DialogHeader>
-            <DialogTitle>Discard unsaved changes?</DialogTitle>
-            <DialogDescription>
-              {pendingReplace?.kind === "load"
-                ? `Loading ${pendingLoadName} replaces the current draft.`
-                : "Starting a new deck replaces the current draft."}{" "}
-              This cannot be undone.
-            </DialogDescription>
-          </DialogHeader>
-          <DialogFooter>
-            <Button
-              type="button"
-              variant="outline"
-              onClick={() => setPendingReplace(null)}
-            >
-              Cancel
-            </Button>
-            <Button
-              type="button"
-              variant="destructive"
-              onClick={() => {
-                if (!pendingReplace) return;
-                const action = pendingReplace;
-                setPendingReplace(null);
-                applyReplace(action);
-              }}
-            >
-              Discard
-            </Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
+        title="Discard unsaved changes?"
+        description={
+          pendingReplace?.kind === "load"
+            ? `Loading ${pendingLoadName} replaces the current draft. You can Undo once from the toast.`
+            : "Starting a new deck replaces the current draft. You can Undo once from the toast."
+        }
+        confirmLabel="Discard"
+        onConfirm={() => {
+          if (!pendingReplace) return;
+          const action = pendingReplace;
+          setPendingReplace(null);
+          applyReplace(action);
+        }}
+      />
 
       <Dialog open={deleteOpen} onOpenChange={setDeleteOpen}>
         <DialogContent>
