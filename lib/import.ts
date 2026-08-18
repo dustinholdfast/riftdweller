@@ -36,6 +36,8 @@ type ParseSection = ImportSection | "notes";
 const QTY_LINE = /^(0|[1-9][0-9]*)\s+(.+)$/;
 const LEADING_ONE = /^1\s+(.+)$/;
 const MAX_IMPORT_QTY = 99;
+/** Exact `toText` stamp (`# Updated ${updatedAt}`), not names like `# Updated Jinx`. */
+const UPDATED_STAMP = /^# Updated \d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d+)?Z$/;
 
 const SECTION_HEADERS: { prefix: string; section: ParseSection }[] = [
   { prefix: "// Chosen Champion", section: "champion" },
@@ -293,7 +295,7 @@ export function parseDeckText(
     if (!started) {
       if (line === "") continue;
       started = true;
-      if (line.startsWith("# ") && !line.startsWith("# Updated")) {
+      if (line.startsWith("# ") && !UPDATED_STAMP.test(line)) {
         const name = line.slice(2).trim();
         nameFromFile = name === "" ? null : name;
         if (nameFromFile) stored.name = nameFromFile;

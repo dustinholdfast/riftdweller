@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { indexCards } from "@/lib/cardPool";
 import { emptyDeck } from "@/lib/deck";
-import { toJson } from "@/lib/export";
+import { toJson, toText } from "@/lib/export";
 import {
   applyLeftoverPick,
   isHydratedDeckExport,
@@ -135,6 +135,25 @@ describe("parseDeckText", () => {
     );
     expect(leftovers).toEqual([]);
     expect(stored.main).toEqual([{ cardId: siphonPower.id, quantity: 4 }]);
+  });
+
+  it("keeps a deck name that starts with Updated and ignores only the toText stamp", () => {
+    const deck = { ...emptyDeck("Updated Jinx"), updatedAt: NOW };
+    const { nameFromFile, stored } = parseDeckText(
+      toText(deck),
+      testIndex(),
+      NOW,
+    );
+    expect(nameFromFile).toBe("Updated Jinx");
+    expect(stored.name).toBe("Updated Jinx");
+
+    const stampFirst = parseDeckText(
+      `# Updated ${NOW}\n1 Loose Cannon\n`,
+      testIndex(),
+      NOW,
+    );
+    expect(stampFirst.nameFromFile).toBeNull();
+    expect(stampFirst.stored.name).toBe("Untitled Deck");
   });
 
   it("routes a Legend name in default Main into main[], not legendId", () => {
