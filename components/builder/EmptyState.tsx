@@ -1,5 +1,6 @@
 "use client";
 
+import Image from "next/image";
 import { Button } from "@/components/ui/button";
 
 export function EmptyState({
@@ -18,7 +19,14 @@ export function EmptyState({
 
   return (
     <div className="flex min-h-screen flex-col items-center justify-center gap-4 p-6 text-center">
-      <h1 className="text-2xl font-semibold tracking-tight">Riftdweller</h1>
+      <Image
+        src="/logo.png"
+        alt="Riftdweller"
+        width={502}
+        height={192}
+        className="h-16 w-auto"
+        priority
+      />
       {message ? (
         <>
           <p className="max-w-md text-muted-foreground">
@@ -75,10 +83,6 @@ function LoadingSkeleton() {
       {Array.from({ length: 6 }, (_, i) => (
         <div key={i} className="overflow-hidden rounded-lg border bg-card">
           <div className="aspect-[5/7] animate-pulse bg-muted" />
-          <div className="space-y-2 p-2">
-            <div className="h-3 w-3/4 animate-pulse rounded bg-muted" />
-            <div className="h-2 w-1/2 animate-pulse rounded bg-muted" />
-          </div>
         </div>
       ))}
     </div>

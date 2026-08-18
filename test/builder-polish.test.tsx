@@ -72,6 +72,10 @@ describe("EmptyState", () => {
       "aria-valuenow",
       "400",
     );
+    expect(
+      screen.queryByRole("heading", { name: "Riftdweller" }),
+    ).not.toBeInTheDocument();
+    expect(screen.getByRole("img", { name: "Riftdweller" })).toBeInTheDocument();
   });
 
   it("shows a fatal fetch error with Retry", () => {
@@ -85,6 +89,9 @@ describe("EmptyState", () => {
       />,
     );
     expect(screen.getByText(/Couldn.t load the card pool/)).toBeInTheDocument();
+    expect(
+      screen.queryByRole("heading", { name: "Riftdweller" }),
+    ).not.toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "Retry" }));
     expect(onRetry).toHaveBeenCalledOnce();
   });
