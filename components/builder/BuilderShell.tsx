@@ -54,7 +54,6 @@ export function BuilderShell() {
         if (!cancelled && stale) {
           setRefreshing(true);
           try {
-            // allowBackground skips the cache early-return and crawls (SWR).
             const fresh = await loadCardPool({
               force: false,
               allowBackground: true,

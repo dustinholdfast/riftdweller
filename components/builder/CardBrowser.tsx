@@ -112,8 +112,11 @@ export function filterAndSortCards(
         card.domains.some((d) => factions.has(d.toLowerCase()));
       if (!factionHit) return false;
     }
-    if (isHiddenVariant(card, filters.showVariants)) return false;
-    if (!filters.showTokens && isNonConstructed(card)) return false;
+    if (isNonConstructed(card)) {
+      if (!filters.showTokens) return false;
+    } else if (isHiddenVariant(card, filters.showVariants)) {
+      return false;
+    }
     return true;
   });
 

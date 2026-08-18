@@ -87,4 +87,16 @@ describe("filterAndSortCards", () => {
     expect(hits.some((c) => c.id === tokenBuff.id)).toBe(true);
     expect(hits.some((c) => c.id === recruitNx.id)).toBe(true);
   });
+
+  it("Show tokens alone includes tNN tokens and still hides alt-art", () => {
+    const hits = filterAndSortCards(pool, "", {
+      ...base,
+      showTokens: true,
+      showVariants: false,
+    });
+    expect(hits.some((c) => c.id === tokenBuff.id)).toBe(true);
+    expect(hits.some((c) => c.id === recruitNx.id)).toBe(true);
+    expect(hits.some((c) => c.id === ognSprite.id)).toBe(true);
+    expect(hits.some((c) => c.id === altArt.id)).toBe(false);
+  });
 });

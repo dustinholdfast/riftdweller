@@ -43,7 +43,7 @@ export function CardPreview({
         if (!cancelled) setDetail(full);
       })
       .catch(() => {
-        // Keep the cached list row (K22).
+        // offline / failed detail stays on the list row
       });
     return () => {
       cancelled = true;
