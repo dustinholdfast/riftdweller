@@ -39,7 +39,7 @@ export function emptyDeck(name = "Untitled Deck"): Deck {
   };
 }
 
-/** Import/share confirm predicate — any zone card, not `dirty` or notes. */
+/** True when any zone has a card. */
 export function isHydratedDraftNonEmpty(deck: Deck): boolean {
   return Boolean(
     deck.legend ||
