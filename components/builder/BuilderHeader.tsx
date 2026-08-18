@@ -1,12 +1,19 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { Download, RefreshCw } from "lucide-react";
+import { Database, Download, RefreshCw } from "lucide-react";
 import { DeckSwitcher } from "@/components/builder/DeckSwitcher";
 import { ExportModal } from "@/components/builder/ExportModal";
 import { SiteNav } from "@/components/SiteNav";
-import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuLabel,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
 import { Input } from "@/components/ui/input";
 import { Separator } from "@/components/ui/separator";
 import type { CardCacheMeta } from "@/lib/cardPool";
@@ -54,23 +61,14 @@ export function BuilderHeader({
             <Download />
             Export
           </Button>
-          <CacheChip
+          <PoolStatus
             meta={cacheMeta}
             refreshing={refreshing}
             progress={progress}
             poolSize={poolSize}
             refreshFailed={refreshFailed}
+            onRefresh={onRefresh}
           />
-          <Button
-            type="button"
-            variant="outline"
-            size="sm"
-            onClick={onRefresh}
-            disabled={refreshing}
-          >
-            <RefreshCw className={refreshing ? "animate-spin" : undefined} />
-            Refresh
-          </Button>
         </div>
       </div>
       <ExportModal open={exportOpen} onOpenChange={setExportOpen} />
@@ -78,21 +76,26 @@ export function BuilderHeader({
   );
 }
 
-function CacheChip({
+function PoolStatus({
   meta,
   refreshing,
   progress,
   poolSize,
   refreshFailed,
+  onRefresh,
 }: {
   meta: CardCacheMeta | null;
   refreshing: boolean;
   progress: { n: number; total: number } | null;
   poolSize: number;
   refreshFailed: boolean;
+  onRefresh: () => void;
 }) {
   const online = useOnline();
   const offline = !online || refreshFailed;
+  const expanded = refreshing || offline || Boolean(meta?.stale);
+  const count = meta?.totalCount ?? poolSize;
+  const age = meta ? formatCacheAge(meta.fetchedAt) : null;
   const label = cacheChipLabel({
     meta,
     refreshing,
@@ -100,16 +103,42 @@ function CacheChip({
     poolSize,
     offline,
   });
+  const ariaLabel = age
+    ? `Card pool, ${count} cards, cached ${age}`
+    : `Card pool, ${count} cards`;
 
   return (
-    <Badge
-      variant={
-        refreshing || offline || meta?.stale ? "outline" : "secondary"
-      }
-      aria-live="polite"
-    >
-      {label}
-    </Badge>
+    <DropdownMenu>
+      <DropdownMenuTrigger asChild>
+        <Button
+          type="button"
+          variant="ghost"
+          size={expanded ? "sm" : "icon-sm"}
+          aria-label={ariaLabel}
+          aria-live="polite"
+        >
+          {refreshing ? (
+            <RefreshCw className="animate-spin" />
+          ) : (
+            <Database />
+          )}
+          {expanded ? label : null}
+        </Button>
+      </DropdownMenuTrigger>
+      <DropdownMenuContent align="end" className="min-w-48">
+        <DropdownMenuLabel>
+          {age ? `Cached ${age}` : "No cache yet"}
+        </DropdownMenuLabel>
+        <DropdownMenuItem disabled>
+          {count} {count === 1 ? "card" : "cards"}
+        </DropdownMenuItem>
+        <DropdownMenuSeparator />
+        <DropdownMenuItem onSelect={onRefresh} disabled={refreshing}>
+          <RefreshCw className={refreshing ? "animate-spin" : undefined} />
+          Refresh
+        </DropdownMenuItem>
+      </DropdownMenuContent>
+    </DropdownMenu>
   );
 }
 

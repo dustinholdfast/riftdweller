@@ -17,6 +17,7 @@ import {
   DropdownMenuContent,
   DropdownMenuItem,
   DropdownMenuLabel,
+  DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { Input } from "@/components/ui/input";
@@ -137,6 +138,16 @@ export function DeckSwitcher() {
           </Button>
         </DropdownMenuTrigger>
         <DropdownMenuContent className="min-w-56" align="start">
+          <DropdownMenuItem onSelect={handleNew}>New</DropdownMenuItem>
+          <DropdownMenuItem onSelect={handleSave}>Save</DropdownMenuItem>
+          <DropdownMenuItem onSelect={openSaveAs}>Save As…</DropdownMenuItem>
+          <DropdownMenuItem
+            onSelect={() => setDeleteOpen(true)}
+            disabled={!activeSavedId}
+          >
+            Delete
+          </DropdownMenuItem>
+          <DropdownMenuSeparator />
           <DropdownMenuLabel>Saved decks</DropdownMenuLabel>
           {listed.length === 0 ? (
             <DropdownMenuItem disabled>No saved decks</DropdownMenuItem>
@@ -159,25 +170,6 @@ export function DeckSwitcher() {
           )}
         </DropdownMenuContent>
       </DropdownMenu>
-
-      <Button type="button" variant="outline" size="sm" onClick={handleNew}>
-        New
-      </Button>
-      <Button type="button" variant="outline" size="sm" onClick={handleSave}>
-        Save
-      </Button>
-      <Button type="button" variant="outline" size="sm" onClick={openSaveAs}>
-        Save As
-      </Button>
-      <Button
-        type="button"
-        variant="outline"
-        size="sm"
-        onClick={() => setDeleteOpen(true)}
-        disabled={!activeSavedId}
-      >
-        Delete
-      </Button>
 
       <Dialog open={saveAsOpen} onOpenChange={setSaveAsOpen}>
         <DialogContent>

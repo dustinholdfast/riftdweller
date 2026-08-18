@@ -13,7 +13,7 @@ const LINKS = [
 export function SiteNav() {
   const pathname = usePathname();
   return (
-    <nav aria-label="Site" className="flex items-center gap-3">
+    <nav aria-label="Site" className="flex items-center gap-2">
       <Link
         href="/"
         className="inline-flex shrink-0 items-center"
@@ -24,7 +24,7 @@ export function SiteNav() {
           alt="Riftdweller"
           width={502}
           height={192}
-          className="h-20 w-auto"
+          className="h-10 w-auto sm:h-12"
           priority
         />
       </Link>
