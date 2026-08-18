@@ -34,10 +34,7 @@ export function toJson(deck: Deck): string {
   return `${JSON.stringify(deck, jsonReplacer, 2)}\n`;
 }
 
-/**
- * Player-pasteable list. Main/rune lines are `qty<space>name` (K21).
- * Legend, champion, and battlefields are names only.
- */
+/** Player-pasteable list. Legend, champion, and battlefields are names only. */
 export function toText(deck: Deck): string {
   const lines: string[] = [];
   const name = deck.name.trim() || "Untitled Deck";
