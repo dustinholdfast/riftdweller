@@ -22,6 +22,7 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { CompareDialog } from "@/components/builder/CompareDialog";
 import { DirtyReplaceDialog } from "@/components/builder/DirtyReplaceDialog";
 import { getCardPoolState, indexCards } from "@/lib/cardPool";
 import { useDeckStore } from "@/store/deckStore";
@@ -42,6 +43,7 @@ export function DeckSwitcher() {
   const [saveAsOpen, setSaveAsOpen] = useState(false);
   const [saveAsName, setSaveAsName] = useState("");
   const [deleteOpen, setDeleteOpen] = useState(false);
+  const [compareOpen, setCompareOpen] = useState(false);
   const [pendingReplace, setPendingReplace] = useState<ReplaceAction | null>(
     null,
   );
@@ -161,6 +163,15 @@ export function DeckSwitcher() {
           >
             Delete
           </DropdownMenuItem>
+          <DropdownMenuItem
+            onSelect={() => {
+              skipMenuRestore.current = true;
+              setCompareOpen(true);
+            }}
+            disabled={listed.length < 2}
+          >
+            Compare…
+          </DropdownMenuItem>
           <DropdownMenuSeparator />
           <DropdownMenuLabel>Saved decks</DropdownMenuLabel>
           {listed.length === 0 ? (
@@ -242,6 +253,8 @@ export function DeckSwitcher() {
           applyReplace(action);
         }}
       />
+
+      <CompareDialog open={compareOpen} onOpenChange={setCompareOpen} />
 
       <Dialog open={deleteOpen} onOpenChange={setDeleteOpen}>
         <DialogContent>
