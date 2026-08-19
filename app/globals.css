@@ -155,3 +155,28 @@ body {
     @apply font-sans;
   }
 }
+
+@media print {
+  body * { visibility: hidden; }
+  #proxy-sheet, #proxy-sheet * { visibility: visible; }
+  #proxy-sheet {
+    position: absolute;
+    inset: 0;
+    display: grid;
+    grid-template-columns: repeat(3, 61mm);
+    grid-auto-rows: 85mm;
+  }
+  #proxy-sheet .proxy-cell {
+    box-sizing: border-box;
+    width: 61mm;
+    height: 85mm;
+    overflow: hidden;
+    break-inside: avoid;
+    page-break-inside: avoid;
+  }
+  #proxy-sheet .proxy-cell:nth-child(9n):not(:last-child) {
+    break-after: page;
+    page-break-after: always;
+  }
+  @page { margin: 8mm; }
+}

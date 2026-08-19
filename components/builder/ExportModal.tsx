@@ -1,9 +1,10 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
-import { Copy, Download } from "lucide-react";
+import { Copy, Download, Printer } from "lucide-react";
 import { toast } from "sonner";
 import { DirtyReplaceDialog } from "@/components/builder/DirtyReplaceDialog";
+import { ProxySheet } from "@/components/builder/ProxySheet";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -300,6 +301,14 @@ export function ExportModal({
                   <Download />
                   Download
                 </Button>
+                <Button
+                  type="button"
+                  variant="outline"
+                  onClick={() => window.print()}
+                >
+                  <Printer />
+                  Print / Proxies
+                </Button>
               </DialogFooter>
             </>
           ) : null}
@@ -433,6 +442,7 @@ export function ExportModal({
         confirmLabel="Replace"
         onConfirm={applyImport}
       />
+      <ProxySheet />
     </>
   );
 }
