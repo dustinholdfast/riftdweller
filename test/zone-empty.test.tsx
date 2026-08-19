@@ -26,7 +26,13 @@ describe("empty-zone silhouettes", () => {
   it("renders dashed placeholders that fire onEmptyCommand", () => {
     resetStore();
     const onEmptyCommand = vi.fn();
-    render(<DeckPanel onEmptyCommand={onEmptyCommand} />);
+    render(
+      <DeckPanel
+        cards={[]}
+        onAdd={() => undefined}
+        onEmptyCommand={onEmptyCommand}
+      />,
+    );
 
     const legend = screen.getByRole("button", { name: /No Legend/ });
     expect(legend).toHaveClass("border-dashed", "border-amber-500/40");

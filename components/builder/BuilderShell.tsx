@@ -440,7 +440,11 @@ export function BuilderShell() {
           <div
             className={pane === "deck" ? "min-w-0" : "hidden min-w-0 md:block"}
           >
-            <DeckPanel onEmptyCommand={dispatchCommand} />
+            <DeckPanel
+              cards={cards}
+              onAdd={handleAdd}
+              onEmptyCommand={dispatchCommand}
+            />
           </div>
           {showStats ? <DeckStats /> : null}
         </div>

@@ -19,7 +19,7 @@ import { useCollectionStore } from "@/store/collectionStore";
 import { useDeckStore } from "@/store/deckStore";
 import { CARD_TYPES, type Card, type CardFilters as SeedFilters } from "@/types/card";
 
-const DEFAULT_FILTERS: BrowserFilters = {
+export const DEFAULT_FILTERS: BrowserFilters = {
   sets: [],
   factions: [],
   rarities: [],

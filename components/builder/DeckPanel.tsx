@@ -2,6 +2,7 @@
 
 import { DeckNotes } from "@/components/builder/DeckNotes";
 import { DeckStats } from "@/components/builder/DeckStats";
+import { TypeaheadAdd } from "@/components/builder/TypeaheadAdd";
 import { ZoneBattlefields } from "@/components/builder/ZoneBattlefields";
 import { ZoneChampion } from "@/components/builder/ZoneChampion";
 import { ZoneLegend } from "@/components/builder/ZoneLegend";
@@ -9,12 +10,17 @@ import { ZoneMain } from "@/components/builder/ZoneMain";
 import { ZoneRunes } from "@/components/builder/ZoneRunes";
 import type { BrowserCommand } from "@/lib/browserCommand";
 import { cn } from "@/lib/utils";
+import type { Card } from "@/types/card";
 
 export function DeckPanel({
   className,
+  cards,
+  onAdd,
   onEmptyCommand,
 }: {
   className?: string;
+  cards: Card[];
+  onAdd: (card: Card, shift: boolean) => void;
   onEmptyCommand?: (cmd: BrowserCommand) => void;
 }) {
   return (
@@ -24,6 +30,7 @@ export function DeckPanel({
         className,
       )}
     >
+      <TypeaheadAdd cards={cards} onAdd={onAdd} />
       <ZoneLegend
         onEmptyCommand={
           onEmptyCommand ? () => onEmptyCommand({ types: ["Legend"] }) : undefined
