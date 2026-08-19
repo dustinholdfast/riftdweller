@@ -34,15 +34,15 @@ export function TypeaheadAdd({
   const debouncedQuery = useDebouncedValue(query, 150);
 
   const hits = useMemo(() => {
-    if (!query.trim() || !debouncedQuery.trim()) return [];
+    if (!debouncedQuery.trim()) return [];
     return typeaheadHits(cards, debouncedQuery);
-  }, [cards, query, debouncedQuery]);
+  }, [cards, debouncedQuery]);
 
   useEffect(() => {
     setHighlight(0);
   }, [hits]);
 
-  const showList = open && hits.length > 0;
+  const showList = open && query.trim().length > 0 && hits.length > 0;
   const active = hits[highlight] ?? hits[0];
 
   function add(card: Card, shift: boolean) {
@@ -79,8 +79,9 @@ export function TypeaheadAdd({
       return;
     }
     if (e.key === "Enter") {
-      const immediate = typeaheadHits(cards, query);
-      const card = immediate[highlight] ?? immediate[0];
+      const card = showList
+        ? (hits[highlight] ?? hits[0])
+        : typeaheadHits(cards, query)[0];
       if (!card) return;
       e.preventDefault();
       add(card, e.shiftKey);

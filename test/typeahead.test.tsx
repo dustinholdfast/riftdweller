@@ -1,7 +1,9 @@
-import { describe, expect, it } from "vitest";
+import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { DEFAULT_FILTERS } from "@/components/builder/CardBrowser";
 import {
   TYPEAHEAD_LIMIT,
+  TypeaheadAdd,
   typeaheadHits,
 } from "@/components/builder/TypeaheadAdd";
 import { addCardToDeck, emptyDeck } from "@/lib/deck";
@@ -93,5 +95,54 @@ describe("typeaheadHits", () => {
     expect(addCardToDeck(deck, tokenBuff).ok).toBe(false);
     expect(addCardToDeck(deck, recruitNx).ok).toBe(false);
     expect(addCardToDeck(deck, ognSprite).ok).toBe(false);
+  });
+});
+
+const applePie = makeCard({ id: "apple-pie", name: "Apple Pie", type: "Spell" });
+const apricot = makeCard({ id: "apricot", name: "Apricot", type: "Spell" });
+
+describe("TypeaheadAdd Enter", () => {
+  beforeEach(() => {
+    vi.useFakeTimers();
+  });
+
+  afterEach(() => {
+    cleanup();
+    vi.useRealTimers();
+  });
+
+  function flushDebounce() {
+    act(() => {
+      vi.advanceTimersByTime(150);
+    });
+  }
+
+  it("adds the highlighted row, not a live-query rematch, during the debounce window", () => {
+    const onAdd = vi.fn();
+    render(<TypeaheadAdd cards={[applePie, apricot]} onAdd={onAdd} />);
+    const input = screen.getByRole("combobox", { name: "Add card by name" });
+
+    fireEvent.change(input, { target: { value: "ap" } });
+    flushDebounce();
+    expect(screen.getByRole("option", { name: /Apricot/ })).toBeInTheDocument();
+
+    fireEvent.keyDown(input, { key: "ArrowDown" });
+    fireEvent.change(input, { target: { value: "app" } });
+    fireEvent.keyDown(input, { key: "Enter" });
+
+    expect(onAdd).toHaveBeenCalledTimes(1);
+    expect(onAdd.mock.calls[0]![0].id).toBe(apricot.id);
+  });
+
+  it("adds the first live match when Enter is pressed before the list appears", () => {
+    const onAdd = vi.fn();
+    render(<TypeaheadAdd cards={[applePie, apricot]} onAdd={onAdd} />);
+    const input = screen.getByRole("combobox", { name: "Add card by name" });
+
+    fireEvent.change(input, { target: { value: "apricot" } });
+    fireEvent.keyDown(input, { key: "Enter" });
+
+    expect(onAdd).toHaveBeenCalledTimes(1);
+    expect(onAdd.mock.calls[0]![0].id).toBe(apricot.id);
   });
 });
