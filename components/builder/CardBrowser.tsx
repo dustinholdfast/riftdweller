@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   CardFilters,
   type BrowserFilters,
@@ -8,6 +8,7 @@ import {
 } from "@/components/builder/CardFilters";
 import { CardGrid } from "@/components/builder/CardGrid";
 import { CardSearch } from "@/components/builder/CardSearch";
+import { QuickAddBar } from "@/components/builder/QuickAddBar";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useDebouncedValue } from "@/hooks/useDebouncedValue";
 import { getFilters } from "@/lib/api";
@@ -39,6 +40,7 @@ export function CardBrowser({
   onSetChampion,
   intent,
   onIntentConsumed,
+  showQuickAdd = false,
 }: {
   cards: Card[];
   onAdd: (card: Card, shift: boolean) => void;
@@ -46,6 +48,7 @@ export function CardBrowser({
   onSetChampion: (card: Card) => void;
   intent?: BrowserCommand | null;
   onIntentConsumed?: () => void;
+  showQuickAdd?: boolean;
 }) {
   const [query, setQuery] = useState("");
   const debouncedQuery = useDebouncedValue(query, 150);
@@ -62,9 +65,18 @@ export function CardBrowser({
   const index = useCollectionStore((s) => s.index);
   void generation;
   const deck = useDeckStore((s) => s.deck);
+  const [focused, setFocused] = useState<Card | null>(null);
   const searchInputRef = useRef<HTMLInputElement>(null);
   const onIntentConsumedRef = useRef(onIntentConsumed);
   onIntentConsumedRef.current = onIntentConsumed;
+
+  const handlePreview = useCallback(
+    (card: Card) => {
+      setFocused(card);
+      onPreview(card);
+    },
+    [onPreview],
+  );
 
   useEffect(() => {
     let cancelled = false;
@@ -122,11 +134,19 @@ export function CardBrowser({
       </p>
       <CardGrid
         cards={visible}
-        onAdd={onAdd}
-        onPreview={onPreview}
+        onAdd={showQuickAdd ? undefined : onAdd}
+        onSelect={showQuickAdd ? setFocused : undefined}
+        selectedId={showQuickAdd ? focused?.id : undefined}
+        onPreview={handlePreview}
         onSetChampion={onSetChampion}
         ownedMode="name"
+        className={
+          showQuickAdd
+            ? "max-h-[calc(100dvh-var(--builder-chrome,8rem)-15.5rem)]"
+            : undefined
+        }
       />
+      {showQuickAdd ? <QuickAddBar card={focused} onAdd={onAdd} /> : null}
     </section>
   );
 }

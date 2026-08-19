@@ -4,6 +4,7 @@ import { useLayoutEffect, useRef } from "react";
 import { useVirtualizer } from "@tanstack/react-virtual";
 import { CardTile } from "@/components/builder/CardTile";
 import { useGridColumns } from "@/hooks/useGridColumns";
+import { cn } from "@/lib/utils";
 import type { Card } from "@/types/card";
 
 export const ROW_ESTIMATE_ART = 292;
@@ -31,15 +32,21 @@ export function CardGrid({
   onAdd,
   onPreview,
   onSetChampion,
+  onSelect,
+  selectedId,
   ownedMode,
   showStepper = false,
+  className,
 }: {
   cards: Card[];
   onAdd?: (card: Card, shift: boolean) => void;
   onPreview: (card: Card) => void;
   onSetChampion?: (card: Card) => void;
+  onSelect?: (card: Card) => void;
+  selectedId?: string;
   ownedMode?: "name" | "id";
   showStepper?: boolean;
+  className?: string;
 }) {
   const columns = useGridColumns();
   const scrollRef = useRef<HTMLDivElement>(null);
@@ -67,7 +74,10 @@ export function CardGrid({
   return (
     <div
       ref={scrollRef}
-      className="min-h-[24rem] max-h-[calc(100dvh-var(--builder-chrome,8rem)-10rem)] overflow-y-auto"
+      className={cn(
+        "min-h-[24rem] max-h-[calc(100dvh-var(--builder-chrome,8rem)-10rem)] overflow-y-auto",
+        className,
+      )}
     >
       <div
         className="relative w-full"
@@ -92,6 +102,8 @@ export function CardGrid({
                     onAdd={onAdd}
                     onPreview={onPreview}
                     onSetChampion={onSetChampion}
+                    onSelect={onSelect}
+                    selected={selectedId === card.id}
                     ownedMode={ownedMode}
                     showStepper={showStepper}
                   />

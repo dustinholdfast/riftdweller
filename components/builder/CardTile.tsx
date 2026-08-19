@@ -8,6 +8,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { normalizeCardName } from "@/lib/card";
 import { domainColor, primaryDomain } from "@/lib/domain";
+import { cn } from "@/lib/utils";
 import { useCollectionStore } from "@/store/collectionStore";
 import { useWishlistStore } from "@/store/wishlistStore";
 import type { Card } from "@/types/card";
@@ -19,6 +20,8 @@ export const CardTile = memo(function CardTile({
   onAdd,
   onPreview,
   onSetChampion,
+  onSelect,
+  selected = false,
   ownedQty: ownedQtyProp,
   ownedMode,
   showStepper = false,
@@ -29,6 +32,8 @@ export const CardTile = memo(function CardTile({
   onAdd?: (card: Card, shift: boolean) => void;
   onPreview: (card: Card) => void;
   onSetChampion?: (card: Card) => void;
+  onSelect?: (card: Card) => void;
+  selected?: boolean;
   ownedQty?: number;
   ownedMode?: "name" | "id";
   showStepper?: boolean;
@@ -84,6 +89,8 @@ export const CardTile = memo(function CardTile({
     card.variant ? ` ${card.variant}` : ""
   }`;
   const addable = onAdd != null;
+  const selectable = onSelect != null;
+  const interactive = addable || selectable;
   const pointerHandlers = {
     onPointerDown: () => {
       didLongPress.current = false;
@@ -100,35 +107,49 @@ export const CardTile = memo(function CardTile({
 
   return (
     <article
-      className="group relative overflow-hidden rounded-lg border bg-card text-left shadow-sm"
+      className={cn(
+        "group relative overflow-hidden rounded-lg border bg-card text-left shadow-sm",
+        selected && "ring-2 ring-ring",
+      )}
+      data-selected={selected ? "true" : undefined}
       title={`${card.name} · ${setCaption}`}
     >
       <div
-        role={addable ? "button" : undefined}
-        tabIndex={addable ? 0 : undefined}
-        aria-label={addable ? `Add ${card.name}` : undefined}
-        className={
+        role={interactive ? "button" : undefined}
+        tabIndex={interactive ? 0 : undefined}
+        aria-label={
           addable
+            ? `Add ${card.name}`
+            : selectable
+              ? `Select ${card.name}`
+              : undefined
+        }
+        aria-pressed={selectable ? selected : undefined}
+        className={
+          interactive
             ? "cursor-pointer outline-none transition hover:ring-2 hover:ring-ring focus-visible:ring-2 focus-visible:ring-ring"
             : undefined
         }
+        onFocus={selectable ? () => onSelect(card) : undefined}
         onClick={
-          addable
+          interactive
             ? (e) => {
                 if (didLongPress.current) {
                   didLongPress.current = false;
                   return;
                 }
-                onAdd(card, e.shiftKey);
+                if (addable) onAdd(card, e.shiftKey);
+                else onSelect?.(card);
               }
             : undefined
         }
         onKeyDown={
-          addable
+          interactive
             ? (e) => {
                 if (e.key === "Enter" || e.key === " ") {
                   e.preventDefault();
-                  onAdd(card, e.shiftKey);
+                  if (addable) onAdd(card, e.shiftKey);
+                  else onSelect?.(card);
                 }
               }
             : undefined

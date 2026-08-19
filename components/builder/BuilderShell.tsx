@@ -441,6 +441,7 @@ export function BuilderShell() {
               onSetChampion={handleSetChampion}
               intent={intent}
               onIntentConsumed={handleIntentConsumed}
+              showQuickAdd={!mdUp}
             />
           </div>
           <div
