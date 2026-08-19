@@ -2,6 +2,7 @@
 
 import { isHydrationStub } from "@/lib/card";
 import { domainMix, setCompletion, visibilityCards } from "@/lib/collection";
+import { domainColor } from "@/lib/domain";
 import { useCollectionStore } from "@/store/collectionStore";
 import type { Card } from "@/types/card";
 
@@ -23,6 +24,7 @@ export function CollectionStats({
   const visible = visibilityCards(pool, { showVariants, showTokens });
   const sets = setCompletion(entries, visible);
   const domains = domainMix(entries);
+  const domainTotal = domains.reduce((sum, row) => sum + row.count, 0);
   const orphans = entries.filter((e) => isHydrationStub(e.card));
 
   return (
@@ -52,11 +54,19 @@ export function CollectionStats({
         {sets.length === 0 ? (
           <p className="text-xs text-muted-foreground">No sets in view.</p>
         ) : (
-          <ul className="flex flex-col gap-1 text-sm tabular-nums">
+          <ul className="flex flex-col gap-1.5">
             {sets.map((row) => (
-              <li key={row.setId} className="flex justify-between">
-                <span>{row.setId}</span>
-                <span>
+              <li key={row.setId} className="flex items-center gap-2 text-sm">
+                <span className="w-10 shrink-0">{row.setId}</span>
+                <div className="h-1.5 flex-1 overflow-hidden rounded-full bg-muted">
+                  <div
+                    className="h-full bg-rift-gold"
+                    style={{
+                      width: `${row.total === 0 ? 0 : (100 * row.owned) / row.total}%`,
+                    }}
+                  />
+                </div>
+                <span className="w-16 text-right tabular-nums">
                   {row.owned} / {row.total}
                 </span>
               </li>
@@ -71,11 +81,22 @@ export function CollectionStats({
         {domains.length === 0 ? (
           <p className="text-xs text-muted-foreground">No owned cards yet.</p>
         ) : (
-          <ul className="flex flex-col gap-1 text-sm">
+          <ul className="flex flex-col gap-1.5">
             {domains.map((row) => (
-              <li key={row.key} className="flex justify-between">
-                <span>{row.label}</span>
-                <span className="tabular-nums">{row.count}</span>
+              <li key={row.key} className="flex items-center gap-2 text-sm">
+                <span className="w-16 shrink-0">{row.label}</span>
+                <div className="h-1.5 flex-1 overflow-hidden rounded-full bg-muted">
+                  <div
+                    className="h-full"
+                    style={{
+                      width: `${
+                        domainTotal === 0 ? 0 : (100 * row.count) / domainTotal
+                      }%`,
+                      backgroundColor: domainColor(row.key),
+                    }}
+                  />
+                </div>
+                <span className="w-16 text-right tabular-nums">{row.count}</span>
               </li>
             ))}
           </ul>
