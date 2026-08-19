@@ -50,6 +50,7 @@ import {
 } from "@/lib/share";
 import { useCollectionStore } from "@/store/collectionStore";
 import { capture, toastUndo, useDeckStore } from "@/store/deckStore";
+import { useWishlistStore } from "@/store/wishlistStore";
 import type { Card } from "@/types/card";
 import type { StoredDeck } from "@/types/deck";
 
@@ -176,6 +177,7 @@ export function BuilderShell() {
         const cachedIndex = indexCards(cached.cards);
         useDeckStore.getState().hydrateFromStorage(cachedIndex);
         useCollectionStore.getState().hydrateFromStorage(cachedIndex);
+        useWishlistStore.getState().hydrateFromStorage(cachedIndex);
         markSessionBooted();
         setReady(true);
         bootHydratedRef.current = true;
@@ -201,6 +203,7 @@ export function BuilderShell() {
             const freshIndex = indexCards(fresh);
             useDeckStore.getState().rehydrate(freshIndex);
             useCollectionStore.getState().rehydrate(freshIndex);
+            useWishlistStore.getState().rehydrate(freshIndex);
             const rec = await peekCardPool();
             if (rec) setCacheMeta(getCachedMeta(rec));
             setRefreshFailed(fellBack);
@@ -239,6 +242,7 @@ export function BuilderShell() {
           const firstIndex = indexCards(fresh);
           useDeckStore.getState().hydrateFromStorage(firstIndex);
           useCollectionStore.getState().hydrateFromStorage(firstIndex);
+          useWishlistStore.getState().hydrateFromStorage(firstIndex);
           markSessionBooted();
           setReady(true);
           bootHydratedRef.current = true;
@@ -271,6 +275,7 @@ export function BuilderShell() {
       const retryIndex = indexCards(fresh);
       useDeckStore.getState().hydrateFromStorage(retryIndex);
       useCollectionStore.getState().hydrateFromStorage(retryIndex);
+      useWishlistStore.getState().hydrateFromStorage(retryIndex);
       markSessionBooted();
       setReady(true);
       bootHydratedRef.current = true;
@@ -316,6 +321,7 @@ export function BuilderShell() {
       const refreshIndex = indexCards(fresh);
       useDeckStore.getState().rehydrate(refreshIndex);
       useCollectionStore.getState().rehydrate(refreshIndex);
+      useWishlistStore.getState().rehydrate(refreshIndex);
       const rec = await peekCardPool();
       if (rec) setCacheMeta(getCachedMeta(rec));
       setRefreshFailed(fellBack);

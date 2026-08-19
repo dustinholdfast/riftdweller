@@ -2,10 +2,12 @@ import { stubCard } from "@/lib/card";
 import type { Card } from "@/types/card";
 import type { StoredCollection } from "@/types/collection";
 import type { CardIndex, Deck, StoredDeck } from "@/types/deck";
+import type { StoredWishlist } from "@/types/wishlist";
 
 export const SAVED_DECKS_KEY = "riftdweller:decks:v1";
 export const DRAFT_KEY = "riftdweller:draft:v1";
 export const COLLECTION_KEY = "riftdweller:collection:v1";
+export const WISHLIST_KEY = "riftdweller:wishlist:v1";
 
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null && !Array.isArray(value);
@@ -184,6 +186,59 @@ export function writeCollection(col: StoredCollection): boolean {
   if (!store) return false;
   try {
     store.setItem(COLLECTION_KEY, JSON.stringify(col));
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+export type WishlistRead =
+  | { status: "ok"; value: StoredWishlist }
+  | { status: "missing" }
+  | { status: "corrupt" }
+  | { status: "unsupported"; raw: string };
+
+export function isStoredWishlist(value: unknown): value is StoredWishlist {
+  if (!isRecord(value)) return false;
+  if (value.schemaVersion !== 1) return false;
+  if (typeof value.updatedAt !== "string") return false;
+  if (!Array.isArray(value.wanted)) return false;
+  return value.wanted.every((entry) => {
+    if (!isRecord(entry)) return false;
+    if (typeof entry.cardId !== "string") return false;
+    if (typeof entry.quantity !== "number") return false;
+    return (
+      Number.isFinite(entry.quantity) &&
+      Number.isInteger(entry.quantity) &&
+      entry.quantity >= 1
+    );
+  });
+}
+
+export function readWishlist(): WishlistRead {
+  const raw = localStore()?.getItem(WISHLIST_KEY);
+  if (!raw) return { status: "missing" };
+  try {
+    const parsed: unknown = JSON.parse(raw);
+    if (isStoredWishlist(parsed)) return { status: "ok", value: parsed };
+    if (
+      isRecord(parsed) &&
+      typeof parsed.schemaVersion === "number" &&
+      parsed.schemaVersion !== 1
+    ) {
+      return { status: "unsupported", raw };
+    }
+    return { status: "corrupt" };
+  } catch {
+    return { status: "corrupt" };
+  }
+}
+
+export function writeWishlist(list: StoredWishlist): boolean {
+  const store = localStore();
+  if (!store) return false;
+  try {
+    store.setItem(WISHLIST_KEY, JSON.stringify(list));
     return true;
   } catch {
     return false;

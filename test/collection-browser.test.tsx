@@ -14,8 +14,10 @@ import {
 } from "@/components/builder/CardGrid";
 import { CardTile } from "@/components/builder/CardTile";
 import { TooltipProvider } from "@/components/ui/tooltip";
+import { indexCards } from "@/lib/cardPool";
 import { applyOwnershipFacet, visibilityCards } from "@/lib/collection";
 import { setCompletion } from "@/lib/collection";
+import { cancelWishlistAutosave, useWishlistStore } from "@/store/wishlistStore";
 import { jinxDemoOgn, jinxRebel, makeCard } from "./fixtures/cards";
 
 const jinxArt = makeCard({
@@ -29,7 +31,20 @@ const jinxAlt = makeCard({
   image: "https://example.test/jinx-a.jpg",
 });
 
-afterEach(() => cleanup());
+afterEach(() => {
+  cleanup();
+  cancelWishlistAutosave();
+  useWishlistStore.setState({
+    wanted: [],
+    entries: [],
+    index: { byId: new Map(), byName: new Map() },
+    updatedAt: "",
+    hydrated: false,
+    isTracking: false,
+    persistLocked: false,
+    generation: 0,
+  });
+});
 
 function wrap(ui: ReactElement) {
   return render(<TooltipProvider>{ui}</TooltipProvider>);
@@ -145,6 +160,67 @@ describe("CardTile collection vs builder", () => {
     );
     expect(screen.getByTitle("Own 3")).toHaveTextContent("3");
     expect(screen.queryByText("OGN #31")).toBeNull();
+  });
+
+  it("hides the want badge until the wishlist is tracking", () => {
+    cancelWishlistAutosave();
+    useWishlistStore.setState({
+      wanted: [],
+      entries: [],
+      index: { byId: new Map(), byName: new Map() },
+      updatedAt: "",
+      hydrated: true,
+      isTracking: false,
+      persistLocked: false,
+      generation: 0,
+    });
+    wrap(
+      <CardTile
+        card={jinxRebel}
+        onAdd={() => {}}
+        onPreview={() => {}}
+      />,
+    );
+    expect(screen.queryByTitle(/^Want \d/)).toBeNull();
+    expect(screen.queryByText(/^W \d/)).toBeNull();
+  });
+
+  it("heart increments want and does not call onAdd", () => {
+    cancelWishlistAutosave();
+    useWishlistStore.setState({
+      wanted: [],
+      entries: [],
+      index: { byId: new Map(), byName: new Map() },
+      updatedAt: "",
+      hydrated: false,
+      isTracking: false,
+      persistLocked: false,
+      generation: 0,
+    });
+    useWishlistStore.getState().hydrateFromStorage(indexCards([jinxRebel]));
+    const onAdd = vi.fn();
+    wrap(
+      <CardTile
+        card={jinxRebel}
+        onAdd={onAdd}
+        onPreview={() => {}}
+        onSetChampion={() => {}}
+      />,
+    );
+    fireEvent.click(screen.getByRole("button", { name: "Want Jinx, Rebel" }));
+    expect(onAdd).not.toHaveBeenCalled();
+    expect(useWishlistStore.getState().wanted).toEqual([
+      { cardId: jinxRebel.id, quantity: 1 },
+    ]);
+    fireEvent.click(screen.getByRole("button", { name: "Want Jinx, Rebel" }), {
+      shiftKey: true,
+    });
+    expect(onAdd).not.toHaveBeenCalled();
+    expect(useWishlistStore.getState().wanted).toEqual([
+      { cardId: jinxRebel.id, quantity: 4 },
+    ]);
+    expect(screen.getByTitle("Want 4")).toHaveTextContent("W 4");
+    expect(screen.getByTitle("Want 4").className).toMatch(/outline|border/);
   });
 });
 

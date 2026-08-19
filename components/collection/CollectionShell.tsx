@@ -18,6 +18,7 @@ import {
   setReady,
 } from "@/lib/cardPool";
 import { useCollectionStore } from "@/store/collectionStore";
+import { useWishlistStore } from "@/store/wishlistStore";
 import type { Card } from "@/types/card";
 
 export function CollectionShell() {
@@ -38,16 +39,18 @@ export function CollectionShell() {
     (async () => {
       const pool = getCardPoolState();
       if (pool.ready && pool.cards.length > 0) {
-        useCollectionStore.getState().hydrateFromStorage(indexCards(pool.cards));
+        const readyIndex = indexCards(pool.cards);
+        useCollectionStore.getState().hydrateFromStorage(readyIndex);
+        useWishlistStore.getState().hydrateFromStorage(readyIndex);
         return;
       }
       const cached = await peekCardPool();
       if (cancelled) return;
       if (cached) {
         setPool(cached.cards);
-        useCollectionStore
-          .getState()
-          .hydrateFromStorage(indexCards(cached.cards));
+        const cachedIndex = indexCards(cached.cards);
+        useCollectionStore.getState().hydrateFromStorage(cachedIndex);
+        useWishlistStore.getState().hydrateFromStorage(cachedIndex);
         markSessionBooted();
         setReady(true);
         return;
@@ -63,7 +66,9 @@ export function CollectionShell() {
         });
         if (cancelled) return;
         setPool(fresh);
-        useCollectionStore.getState().hydrateFromStorage(indexCards(fresh));
+        const freshIndex = indexCards(fresh);
+        useCollectionStore.getState().hydrateFromStorage(freshIndex);
+        useWishlistStore.getState().hydrateFromStorage(freshIndex);
         markSessionBooted();
         setReady(true);
       } catch (e) {
@@ -101,7 +106,9 @@ export function CollectionShell() {
         onProgress: (n, total) => setProgress({ n, total }),
       });
       setPool(fresh);
-      useCollectionStore.getState().hydrateFromStorage(indexCards(fresh));
+      const retryIndex = indexCards(fresh);
+      useCollectionStore.getState().hydrateFromStorage(retryIndex);
+      useWishlistStore.getState().hydrateFromStorage(retryIndex);
       markSessionBooted();
       setReady(true);
     } catch (e) {

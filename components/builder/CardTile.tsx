@@ -3,11 +3,13 @@
 /* eslint-disable @next/next/no-img-element */
 
 import { memo, useEffect, useRef } from "react";
-import { Crown, Minus, Plus, Search } from "lucide-react";
+import { Crown, Heart, Minus, Plus, Search } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { normalizeCardName } from "@/lib/card";
 import { domainColor, primaryDomain } from "@/lib/domain";
 import { useCollectionStore } from "@/store/collectionStore";
+import { useWishlistStore } from "@/store/wishlistStore";
 import type { Card } from "@/types/card";
 
 const LONG_PRESS_MS = 450;
@@ -48,6 +50,14 @@ export const CardTile = memo(function CardTile({
   const increment = useCollectionStore((s) => s.increment);
   const decrement = useCollectionStore((s) => s.decrement);
   const ownedQty = ownedQtyProp ?? storeQty;
+  const wantQty = useWishlistStore((s) => {
+    if (!s.isTracking) return undefined;
+    return s.index.byName.get(normalizeCardName(card.name)) ?? 0;
+  });
+  const printingWanted = useWishlistStore(
+    (s) => s.index.byId.get(card.id) ?? 0,
+  );
+  const incrementWant = useWishlistStore((s) => s.increment);
   const bump =
     onIncrement ??
     (showStepper ? (shift: boolean) => increment(card.id, shift ? 3 : 1) : undefined);
@@ -146,6 +156,15 @@ export const CardTile = memo(function CardTile({
                     {ownedQty}
                   </Badge>
                 ) : null}
+                {wantQty != null && wantQty > 0 ? (
+                  <Badge
+                    variant="outline"
+                    className="shrink-0"
+                    title={`Want ${wantQty}`}
+                  >
+                    W {wantQty}
+                  </Badge>
+                ) : null}
               </div>
               <span className="text-xs text-muted-foreground">
                 {card.type ?? "Unknown"}
@@ -194,6 +213,15 @@ export const CardTile = memo(function CardTile({
                   {ownedQty}
                 </Badge>
               ) : null}
+              {wantQty != null && wantQty > 0 ? (
+                <Badge
+                  variant="outline"
+                  className="shrink-0 border-white/70 bg-black/40 text-white"
+                  title={`Want ${wantQty}`}
+                >
+                  W {wantQty}
+                </Badge>
+              ) : null}
             </div>
           ) : null}
         </div>
@@ -212,6 +240,24 @@ export const CardTile = memo(function CardTile({
             <Crown />
           </Button>
         ) : null}
+        <Button
+          type="button"
+          size="icon-xs"
+          variant="secondary"
+          title={printingWanted > 0 ? "Wanted" : "Want this printing"}
+          aria-pressed={printingWanted > 0}
+          className={`pointer-events-none absolute left-1 z-10 opacity-0 transition group-focus-within:pointer-events-auto group-focus-within:opacity-100 group-hover:pointer-events-auto group-hover:opacity-100 [@media(hover:none)]:pointer-events-auto [@media(hover:none)]:opacity-100 ${
+            card.type === "Unit" && onSetChampion ? "top-16" : "top-8"
+          }`}
+          onClick={(e) => {
+            e.preventDefault();
+            e.stopPropagation();
+            incrementWant(card.id, e.shiftKey ? 3 : 1);
+          }}
+          aria-label={`Want ${card.name}`}
+        >
+          <Heart className={printingWanted > 0 ? "fill-current" : undefined} />
+        </Button>
         <Button
           type="button"
           size="icon-xs"
