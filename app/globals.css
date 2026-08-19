@@ -157,16 +157,26 @@ body {
 }
 
 @media print {
-  body * { visibility: hidden; }
-  #proxy-sheet, #proxy-sheet * { visibility: visible; }
-  #proxy-sheet {
-    position: absolute;
-    inset: 0;
+  html.proxy-print,
+  html.proxy-print body,
+  html.proxy-print body[data-scroll-locked] {
+    overflow: visible !important;
+    height: auto !important;
+    position: static !important;
+  }
+  html.proxy-print body * { visibility: hidden; }
+  html.proxy-print body > *:not(#proxy-sheet) { display: none !important; }
+  html.proxy-print #proxy-sheet,
+  html.proxy-print #proxy-sheet * { visibility: visible; }
+  html.proxy-print #proxy-sheet {
+    position: static;
     display: grid;
     grid-template-columns: repeat(3, 61mm);
     grid-auto-rows: 85mm;
+    height: auto;
+    width: max-content;
   }
-  #proxy-sheet .proxy-cell {
+  html.proxy-print #proxy-sheet .proxy-cell {
     box-sizing: border-box;
     width: 61mm;
     height: 85mm;
@@ -174,7 +184,7 @@ body {
     break-inside: avoid;
     page-break-inside: avoid;
   }
-  #proxy-sheet .proxy-cell:nth-child(9n):not(:last-child) {
+  html.proxy-print #proxy-sheet .proxy-cell:nth-child(9n):not(:last-child) {
     break-after: page;
     page-break-after: always;
   }

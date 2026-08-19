@@ -170,6 +170,25 @@ export function ExportModal({
     onOpenChange(next);
   }
 
+  /** Wait for Radix RemoveScroll to drop body[data-scroll-locked] so pages are not clipped. */
+  function printAfterScrollUnlock() {
+    let frames = 0;
+    function tick() {
+      if (document.body.hasAttribute("data-scroll-locked") && frames < 45) {
+        frames += 1;
+        requestAnimationFrame(tick);
+        return;
+      }
+      window.print();
+    }
+    requestAnimationFrame(tick);
+  }
+
+  function handlePrint() {
+    handleOpenChange(false);
+    printAfterScrollUnlock();
+  }
+
   async function handleCopy() {
     try {
       await navigator.clipboard.writeText(body);
@@ -304,7 +323,7 @@ export function ExportModal({
                 <Button
                   type="button"
                   variant="outline"
-                  onClick={() => window.print()}
+                  onClick={handlePrint}
                 >
                   <Printer />
                   Print / Proxies

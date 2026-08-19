@@ -1,3 +1,4 @@
+import { useState } from "react";
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { ExportModal } from "@/components/builder/ExportModal";
@@ -90,18 +91,27 @@ describe("ProxySheet", () => {
     const el = document.getElementById("proxy-sheet");
     expect(el?.parentElement).toBe(document.body);
     expect(el).toHaveClass("hidden", "print:block");
+    expect(document.documentElement).toHaveClass("proxy-print");
 
     const img = el?.querySelector("img");
     expect(img).toHaveAttribute("src", "https://example.test/full.png");
     expect(img).toHaveAttribute("loading", "eager");
     expect(img).toHaveClass("object-contain");
+
+    cleanup();
+    expect(document.documentElement).not.toHaveClass("proxy-print");
   });
 });
 
+function OpenExport() {
+  const [open, setOpen] = useState(true);
+  return <ExportModal open={open} onOpenChange={setOpen} />;
+}
+
 describe("ExportModal print", () => {
-  it("prints from a button next to Copy / Download and keeps Import/Share", () => {
+  it("prints from a button next to Copy / Download and keeps Import/Share", async () => {
     const print = vi.spyOn(window, "print").mockImplementation(() => {});
-    render(<ExportModal open onOpenChange={() => undefined} />);
+    render(<OpenExport />);
 
     expect(
       screen.getByRole("tab", { name: "Import" }),
@@ -115,7 +125,14 @@ describe("ExportModal print", () => {
     ).toBeInTheDocument();
 
     fireEvent.click(screen.getByRole("button", { name: "Print / Proxies" }));
-    expect(print).toHaveBeenCalledOnce();
+    expect(print).not.toHaveBeenCalled();
+    await waitFor(() => {
+      expect(print).toHaveBeenCalledOnce();
+    });
+    expect(
+      screen.queryByRole("button", { name: "Print / Proxies" }),
+    ).not.toBeInTheDocument();
+    expect(document.getElementById("proxy-sheet")).not.toBeNull();
     print.mockRestore();
   });
 });

@@ -29,6 +29,10 @@ export function ProxySheet() {
 
   useEffect(() => {
     setMounted(true);
+    document.documentElement.classList.add("proxy-print");
+    return () => {
+      document.documentElement.classList.remove("proxy-print");
+    };
   }, []);
 
   if (!mounted) return null;
