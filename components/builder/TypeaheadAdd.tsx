@@ -20,6 +20,12 @@ export function typeaheadHits(pool: Card[], query: string): Card[] {
   );
 }
 
+function isQueryRefinement(query: string, base: string): boolean {
+  const q = query.trim().toLowerCase();
+  const b = base.trim().toLowerCase();
+  return q.length > 0 && b.length > 0 && q.startsWith(b);
+}
+
 export function TypeaheadAdd({
   cards,
   onAdd,
@@ -29,27 +35,38 @@ export function TypeaheadAdd({
 }) {
   const listboxId = useId();
   const [query, setQuery] = useState("");
+  const [committed, setCommitted] = useState("");
   const [open, setOpen] = useState(false);
   const [highlight, setHighlight] = useState(0);
   const debouncedQuery = useDebouncedValue(query, 150);
 
+  useEffect(() => {
+    setCommitted(debouncedQuery);
+  }, [debouncedQuery]);
+
   const hits = useMemo(() => {
-    if (!debouncedQuery.trim()) return [];
-    return typeaheadHits(cards, debouncedQuery);
-  }, [cards, debouncedQuery]);
+    if (!committed.trim()) return [];
+    return typeaheadHits(cards, committed);
+  }, [cards, committed]);
 
   useEffect(() => {
     setHighlight(0);
   }, [hits]);
 
-  const showList = open && query.trim().length > 0 && hits.length > 0;
+  const showList =
+    open && isQueryRefinement(query, committed) && hits.length > 0;
   const active = hits[highlight] ?? hits[0];
+
+  function clearQuery() {
+    setQuery("");
+    setCommitted("");
+    setOpen(false);
+    setHighlight(0);
+  }
 
   function add(card: Card, shift: boolean) {
     onAdd(card, shift);
-    setQuery("");
-    setOpen(false);
-    setHighlight(0);
+    clearQuery();
   }
 
   function handleKeyDown(e: KeyboardEvent<HTMLInputElement>) {
@@ -64,7 +81,7 @@ export function TypeaheadAdd({
         setOpen(true);
         return;
       }
-      if (hits.length === 0) return;
+      if (!showList) return;
       setHighlight((i) => (i + 1) % hits.length);
       return;
     }
@@ -74,7 +91,7 @@ export function TypeaheadAdd({
         setOpen(true);
         return;
       }
-      if (hits.length === 0) return;
+      if (!showList) return;
       setHighlight((i) => (i - 1 + hits.length) % hits.length);
       return;
     }
@@ -100,8 +117,10 @@ export function TypeaheadAdd({
       <Input
         value={query}
         onChange={(e) => {
-          setQuery(e.target.value);
+          const next = e.target.value;
+          setQuery(next);
           setOpen(true);
+          if (!next.trim()) setCommitted("");
         }}
         onFocus={() => setOpen(true)}
         onKeyDown={handleKeyDown}

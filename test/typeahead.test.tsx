@@ -145,4 +145,24 @@ describe("TypeaheadAdd Enter", () => {
     expect(onAdd).toHaveBeenCalledTimes(1);
     expect(onAdd.mock.calls[0]![0].id).toBe(apricot.id);
   });
+
+  it("does not reopen leftover hits after add when typing a new name", () => {
+    const onAdd = vi.fn();
+    render(<TypeaheadAdd cards={[applePie, apricot]} onAdd={onAdd} />);
+    const input = screen.getByRole("combobox", { name: "Add card by name" });
+
+    fireEvent.change(input, { target: { value: "ap" } });
+    flushDebounce();
+    fireEvent.keyDown(input, { key: "Enter" });
+    expect(onAdd.mock.calls[0]![0].id).toBe(applePie.id);
+    expect(input).toHaveValue("");
+    expect(screen.queryByRole("listbox")).not.toBeInTheDocument();
+
+    fireEvent.change(input, { target: { value: "apricot" } });
+    expect(screen.queryByRole("listbox")).not.toBeInTheDocument();
+    fireEvent.keyDown(input, { key: "Enter" });
+
+    expect(onAdd).toHaveBeenCalledTimes(2);
+    expect(onAdd.mock.calls[1]![0].id).toBe(apricot.id);
+  });
 });
