@@ -134,6 +134,49 @@ describe("DeckRow keyboard qty", () => {
     });
     expect(onRemove).toHaveBeenCalledOnce();
   });
+
+  it("hides the thumb when compact and keeps qty keys", () => {
+    const onIncrement = vi.fn();
+    const onDecrement = vi.fn();
+    const onSetQuantity = vi.fn();
+    const onRemove = vi.fn();
+    const art = {
+      ...jinxRebel,
+      image: "https://example.com/jinx.png",
+    };
+    const { container, rerender } = render(
+      <DeckRow
+        card={art}
+        quantity={2}
+        onIncrement={onIncrement}
+        onDecrement={onDecrement}
+        onSetQuantity={onSetQuantity}
+        onRemove={onRemove}
+      />,
+    );
+    expect(container.querySelector("img")).not.toBeNull();
+    rerender(
+      <DeckRow
+        card={art}
+        quantity={2}
+        compact
+        onIncrement={onIncrement}
+        onDecrement={onDecrement}
+        onSetQuantity={onSetQuantity}
+        onRemove={onRemove}
+      />,
+    );
+    expect(container.querySelector("img")).toBeNull();
+    const row = screen.getByRole("group", { name: /Jinx, Rebel, 2/ });
+    fireEvent.keyDown(row, { key: "+" });
+    fireEvent.keyDown(row, { key: "-" });
+    fireEvent.keyDown(row, { key: "3" });
+    fireEvent.keyDown(row, { key: "c" });
+    expect(onIncrement).toHaveBeenCalledOnce();
+    expect(onDecrement).toHaveBeenCalledOnce();
+    expect(onSetQuantity).toHaveBeenCalledWith(3);
+    expect(onRemove).toHaveBeenCalledOnce();
+  });
 });
 
 describe("app/error.tsx", () => {

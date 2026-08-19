@@ -2,7 +2,7 @@
 
 /* eslint-disable @next/next/no-img-element */
 
-import type { KeyboardEvent } from "react";
+import { createContext, useContext, type KeyboardEvent } from "react";
 import { Crown, Minus, Plus, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
@@ -13,6 +13,8 @@ import {
 import { domainColor, primaryDomain } from "@/lib/domain";
 import { cn } from "@/lib/utils";
 import type { Card } from "@/types/card";
+
+export const DeckRowCompactContext = createContext(false);
 
 export function DeckRow({
   card,
@@ -25,6 +27,7 @@ export function DeckRow({
   landscape = false,
   crowned = false,
   ownedCount,
+  compact: compactProp,
 }: {
   card: Card;
   quantity?: number;
@@ -36,7 +39,10 @@ export function DeckRow({
   landscape?: boolean;
   crowned?: boolean;
   ownedCount?: number;
+  compact?: boolean;
 }) {
+  const compactFromCtx = useContext(DeckRowCompactContext);
+  const compact = compactProp ?? compactFromCtx;
   const src = card.image_thumb?.small ?? card.image_thumb?.medium ?? card.image;
   const domain = primaryDomain(card);
   const showQty = quantity != null && (onIncrement != null || onDecrement != null);
@@ -96,21 +102,23 @@ export function DeckRow({
       onKeyDown={handleKeyDown}
       className="flex items-center gap-2 rounded-md outline-none focus-visible:ring-2 focus-visible:ring-ring"
     >
-      <div
-        className={cn(
-          "shrink-0 overflow-hidden rounded bg-muted",
-          landscape ? "aspect-[16/9] w-16" : "aspect-[5/7] w-9",
-        )}
-      >
-        {src ? (
-          <img src={src} alt="" className="size-full object-cover" />
-        ) : (
-          <div
-            className="flex size-full items-center justify-center"
-            style={{ backgroundColor: domainColor(domain) }}
-          />
-        )}
-      </div>
+      {compact ? null : (
+        <div
+          className={cn(
+            "shrink-0 overflow-hidden rounded bg-muted",
+            landscape ? "aspect-[16/9] w-16" : "aspect-[5/7] w-9",
+          )}
+        >
+          {src ? (
+            <img src={src} alt="" className="size-full object-cover" />
+          ) : (
+            <div
+              className="flex size-full items-center justify-center"
+              style={{ backgroundColor: domainColor(domain) }}
+            />
+          )}
+        </div>
+      )}
       <div className="min-w-0 flex-1">
         <div className="truncate text-sm leading-tight font-medium">
           {card.name}
