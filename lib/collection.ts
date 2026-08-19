@@ -163,6 +163,28 @@ export function applyOwnershipFacet(
   });
 }
 
+export type BinderFacet = "all" | "owned" | "short";
+
+export function applyBinderFacet(
+  cards: Card[],
+  facet: BinderFacet,
+  index: CollectionIndex,
+  deck: Deck,
+): Card[] {
+  if (facet === "all") return cards;
+  if (facet === "owned") {
+    return cards.filter((c) => (index.byName.get(normalizeCardName(c.name)) ?? 0) > 0);
+  }
+  const need = deckNeedByName(deck);
+  return cards.filter((c) => {
+    const key = normalizeCardName(c.name);
+    const want = need.get(key) ?? 0;
+    if (want <= 0) return false;
+    const have = index.byName.get(key) ?? 0;
+    return want > have;
+  });
+}
+
 export function visibilityCards(
   pool: Card[],
   opts: { showVariants: boolean; showTokens: boolean },

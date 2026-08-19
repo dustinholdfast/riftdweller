@@ -8,11 +8,15 @@ import {
 } from "@/components/builder/CardFilters";
 import { CardGrid } from "@/components/builder/CardGrid";
 import { CardSearch } from "@/components/builder/CardSearch";
+import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useDebouncedValue } from "@/hooks/useDebouncedValue";
 import { getFilters } from "@/lib/api";
 import type { BrowserCommand } from "@/lib/browserCommand";
 import { isHiddenVariant, isNonConstructed } from "@/lib/card";
+import { applyBinderFacet, type BinderFacet } from "@/lib/collection";
 import { DOMAINS } from "@/lib/domain";
+import { useCollectionStore } from "@/store/collectionStore";
+import { useDeckStore } from "@/store/deckStore";
 import { CARD_TYPES, type Card, type CardFilters as SeedFilters } from "@/types/card";
 
 const DEFAULT_FILTERS: BrowserFilters = {
@@ -46,12 +50,18 @@ export function CardBrowser({
   const [query, setQuery] = useState("");
   const debouncedQuery = useDebouncedValue(query, 150);
   const [filters, setFilters] = useState<BrowserFilters>(DEFAULT_FILTERS);
+  const [facet, setFacet] = useState<BinderFacet>("all");
   const [seeded, setSeeded] = useState<SeedFilters>({
     sets: [],
     factions: [],
     rarities: [],
     types: [],
   });
+  const isTracking = useCollectionStore((s) => s.isTracking);
+  const generation = useCollectionStore((s) => s.generation);
+  const index = useCollectionStore((s) => s.index);
+  void generation;
+  const deck = useDeckStore((s) => s.deck);
   const searchInputRef = useRef<HTMLInputElement>(null);
   const onIntentConsumedRef = useRef(onIntentConsumed);
   onIntentConsumedRef.current = onIntentConsumed;
@@ -89,15 +99,24 @@ export function CardBrowser({
     [cards, seeded],
   );
 
-  const visible = useMemo(
-    () => filterAndSortCards(cards, debouncedQuery, filters),
-    [cards, debouncedQuery, filters],
-  );
+  const visible = useMemo(() => {
+    const filtered = filterAndSortCards(cards, debouncedQuery, filters);
+    return applyBinderFacet(filtered, isTracking ? facet : "all", index, deck);
+  }, [cards, debouncedQuery, filters, isTracking, facet, index, deck]);
 
   return (
     <section className="flex min-h-0 flex-col gap-3">
       <CardSearch value={query} onChange={setQuery} inputRef={searchInputRef} />
       <CardFilters filters={filters} options={options} onChange={setFilters} />
+      {isTracking ? (
+        <Tabs value={facet} onValueChange={(v) => setFacet(v as BinderFacet)}>
+          <TabsList>
+            <TabsTrigger value="all">All</TabsTrigger>
+            <TabsTrigger value="owned">Owned</TabsTrigger>
+            <TabsTrigger value="short">Short</TabsTrigger>
+          </TabsList>
+        </Tabs>
+      ) : null}
       <p className="text-xs text-muted-foreground">
         {visible.length} of {cards.length} cards
       </p>
