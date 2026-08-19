@@ -4,6 +4,9 @@ import { Plus } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import type { Card } from "@/types/card";
 
+/** Viewport clearance for the fixed bar — toasts and last-row scroll use this. */
+export const QUICK_ADD_BAR_OFFSET = "5.5rem";
+
 export function QuickAddBar({
   card,
   onAdd,

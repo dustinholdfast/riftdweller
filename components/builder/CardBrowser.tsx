@@ -8,7 +8,10 @@ import {
 } from "@/components/builder/CardFilters";
 import { CardGrid } from "@/components/builder/CardGrid";
 import { CardSearch } from "@/components/builder/CardSearch";
-import { QuickAddBar } from "@/components/builder/QuickAddBar";
+import {
+  QUICK_ADD_BAR_OFFSET,
+  QuickAddBar,
+} from "@/components/builder/QuickAddBar";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useDebouncedValue } from "@/hooks/useDebouncedValue";
 import { getFilters } from "@/lib/api";
@@ -140,11 +143,8 @@ export function CardBrowser({
         onPreview={handlePreview}
         onSetChampion={onSetChampion}
         ownedMode="name"
-        className={
-          showQuickAdd
-            ? "max-h-[calc(100dvh-var(--builder-chrome,8rem)-15.5rem)]"
-            : undefined
-        }
+        className={showQuickAdd ? "min-h-0" : undefined}
+        reserveBottom={showQuickAdd ? QUICK_ADD_BAR_OFFSET : undefined}
       />
       {showQuickAdd ? <QuickAddBar card={focused} onAdd={onAdd} /> : null}
     </section>

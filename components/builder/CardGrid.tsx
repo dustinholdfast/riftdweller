@@ -37,6 +37,7 @@ export function CardGrid({
   ownedMode,
   showStepper = false,
   className,
+  reserveBottom,
 }: {
   cards: Card[];
   onAdd?: (card: Card, shift: boolean) => void;
@@ -47,6 +48,7 @@ export function CardGrid({
   ownedMode?: "name" | "id";
   showStepper?: boolean;
   className?: string;
+  reserveBottom?: string;
 }) {
   const columns = useGridColumns();
   const scrollRef = useRef<HTMLDivElement>(null);
@@ -113,6 +115,14 @@ export function CardGrid({
           );
         })}
       </div>
+      {reserveBottom ? (
+        <div
+          aria-hidden
+          data-reserve-bottom
+          className="shrink-0"
+          style={{ height: reserveBottom }}
+        />
+      ) : null}
     </div>
   );
 }

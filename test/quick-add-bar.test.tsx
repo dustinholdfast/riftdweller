@@ -3,8 +3,12 @@ import { join } from "node:path";
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { CardBrowser } from "@/components/builder/CardBrowser";
+import { CardGrid } from "@/components/builder/CardGrid";
 import { CardTile } from "@/components/builder/CardTile";
-import { QuickAddBar } from "@/components/builder/QuickAddBar";
+import {
+  QUICK_ADD_BAR_OFFSET,
+  QuickAddBar,
+} from "@/components/builder/QuickAddBar";
 import { jinxRebel, siphonPower } from "./fixtures/cards";
 
 vi.mock("@/lib/api", () => ({
@@ -141,6 +145,55 @@ describe("CardBrowser mobile quick-add", () => {
         shiftKey: true,
       });
       expect(onAdd).toHaveBeenLastCalledWith(siphonPower, true);
+    } finally {
+      restore();
+    }
+  });
+});
+
+describe("quick-add clearance", () => {
+  it("lifts mobile toasts above the bar", () => {
+    expect(QUICK_ADD_BAR_OFFSET).toBe("5.5rem");
+    const src = readFileSync(
+      join(process.cwd(), "components/toaster.tsx"),
+      "utf8",
+    );
+    expect(src).toMatch(/mobileOffset=\{\{ bottom: QUICK_ADD_BAR_OFFSET \}\}/);
+  });
+
+  it("does not let min-h beat reserved last-row space", () => {
+    const restore = stubBox(400, 800);
+    try {
+      const { container } = render(
+        <CardBrowser
+          cards={[jinxRebel]}
+          onAdd={() => {}}
+          onPreview={() => {}}
+          onSetChampion={() => {}}
+          showQuickAdd
+        />,
+      );
+      const scroller = container.querySelector(".overflow-y-auto");
+      expect(scroller?.className).toMatch(/min-h-0/);
+      expect(scroller?.className).not.toMatch(/min-h-\[24rem\]/);
+      const spacer = container.querySelector("[data-reserve-bottom]");
+      expect(spacer).toBeInstanceOf(HTMLElement);
+      expect((spacer as HTMLElement).style.height).toBe(QUICK_ADD_BAR_OFFSET);
+    } finally {
+      restore();
+    }
+  });
+
+  it("desktop CardGrid has no last-row spacer", () => {
+    const restore = stubBox(400, 800);
+    try {
+      const { container } = render(
+        <CardGrid cards={[jinxRebel]} onAdd={() => {}} onPreview={() => {}} />,
+      );
+      expect(container.querySelector("[data-reserve-bottom]")).toBeNull();
+      expect(container.querySelector(".overflow-y-auto")?.className).toMatch(
+        /min-h-\[24rem\]/,
+      );
     } finally {
       restore();
     }
