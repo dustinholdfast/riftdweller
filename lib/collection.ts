@@ -263,19 +263,6 @@ export function collectionTextLine(qty: number, card: Card): string {
   return `${qty} ${card.name} (${card.set_id} #${card.collector_number}${variant})`;
 }
 
-function sortPrintings(cards: Card[]): Card[] {
-  return [...cards].sort((a, b) => {
-    const set = a.set_id.localeCompare(b.set_id);
-    if (set !== 0) return set;
-    if (a.collector_number !== b.collector_number) {
-      return a.collector_number - b.collector_number;
-    }
-    const v = a.variant.localeCompare(b.variant);
-    if (v !== 0) return v;
-    return a.name.localeCompare(b.name);
-  });
-}
-
 export function collectionToJson(stored: StoredCollection): string {
   return `${JSON.stringify(stored, null, 2)}\n`;
 }
@@ -300,41 +287,6 @@ export function collectionToText(entries: CollectionEntry[], updatedAt: string):
     lines.push(collectionTextLine(entry.quantity, entry.card));
   }
   return `${lines.join("\n")}\n`;
-}
-
-/** Catalog file for bulk import. Qty 0 is skipped on import — change 0 to 1–99 for owned printings. */
-export function collectionImportTemplate(
-  cards: Card[],
-  format: "text" | "json",
-): { body: string; filename: string; mime: string } {
-  const catalog = sortPrintings(cards.filter((c) => c.id && c.set_id));
-  if (format === "json") {
-    const stored: StoredCollection = {
-      schemaVersion: 1,
-      updatedAt: new Date().toISOString(),
-      owned: catalog.map((card) => ({ cardId: card.id, quantity: 0 })),
-    };
-    return {
-      body: collectionToJson(stored),
-      filename: "riftdweller-collection-template.json",
-      mime: "application/json;charset=utf-8",
-    };
-  }
-  const lines = [
-    "# Riftdweller collection template",
-    "# Change 0 to how many copies you own (1–99). Leave 0 to skip.",
-    "# Format: qty name (SET #collector [variant])",
-    "# The set token is the rightmost (SET #…). Deck lists without (SET #) are skipped.",
-    "",
-  ];
-  for (const card of catalog) {
-    lines.push(collectionTextLine(0, card));
-  }
-  return {
-    body: `${lines.join("\n")}\n`,
-    filename: "riftdweller-collection-template.txt",
-    mime: "text/plain;charset=utf-8",
-  };
 }
 
 export function parseCollectionJson(

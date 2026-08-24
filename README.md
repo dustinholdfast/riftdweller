@@ -8,23 +8,21 @@ Search the live card pool, assemble a legal constructed list (1 Legend + 1 Chose
 
 ## Setup
 
-No secrets or API keys are required.
+Install [Docker Desktop](https://www.docker.com/products/docker-desktop/). No secrets or API keys are required.
 
 ```bash
-npm install
-npm run dev
+docker compose up --build -d
 ```
 
 Open [http://localhost:3000](http://localhost:3000). The first visit crawls the public card list through the local `/api/proxy` route and stores it in IndexedDB (~1,180 cards). Later visits paint from that cache.
 
-| Script | What it does |
+| Command | What it does |
 | --- | --- |
-| `npm run dev` | Dev server (Turbopack) |
-| `npm run build` | Production build |
-| `npm run start` | Serve the production build |
-| `npm run lint` | ESLint |
-| `npm run typecheck` | `tsc --noEmit` |
-| `npm test` | Vitest |
+| `docker compose up --build -d` | Build and start Riftdweller |
+| `docker compose logs -f app` | Follow application logs |
+| `docker compose down` | Stop and remove the container |
+| `PORT=8080 docker compose up -d` | Serve on a different host port (macOS/Linux) |
+| `$env:PORT=8080; docker compose up -d` | Serve on a different host port (PowerShell) |
 
 ## How to use the builder
 
@@ -56,7 +54,7 @@ Open [http://localhost:3000/collection](http://localhost:3000/collection) (or us
 - Quantities are per card id (OGN vs VEN reprint vs alt-art). The builder rolls those up by name when it asks “do I own enough?”
 - An empty binder is **not tracking**. The builder stays green until you set at least one quantity. After that it warns only for names you have counted, plus a summary of the rest of the list. It never blocks adding cards.
 - **All / Owned / Missing** filter printings. Set completion follows **Show variants / Show tokens** only — search does not change the percents.
-- **Import / Export** uses JSON (`riftdweller:collection:v1`) or text lines like `2 Jinx, Demolitionist (OGN #30)`. **Download template** writes the full cached pool with quantity `0`; change `0` to `1`–`99` for cards you own and Merge or Replace. Lines left at `0` are skipped. The set token is the **rightmost** `(SET #n)`. A deck list without `(SET #)` is not a collection import and will be skipped. Merge updates listed printings; Replace wipes the binder (and can recover an unreadable future schema).
+- **Import / Export** exports JSON (`riftdweller:collection:v1`) or text lines like `2 Jinx, Demolitionist (OGN #30)`. Collection import accepts CSV and legacy Excel `.xls` files, with pasted text/JSON retained for compatibility. **Download CSV/XLS template** writes the full cached pool with quantity `0`; change `0` to `1`–`99` for cards you own and Merge or Replace. Rows left at `0` are skipped. Merge updates listed printings; Replace wipes the binder (and can recover an unreadable future schema).
 
 The binder is stored in `localStorage` under `riftdweller:collection:v1`. **Clear card cache** does not delete it.
 
@@ -73,7 +71,7 @@ The binder is stored in `localStorage` under `riftdweller:collection:v1`. **Clea
 
 ## Offline
 
-**Definition of done:** the app is already running (or you are on local `npm run start`), RiftScribe is unreachable, and IndexedDB has a pool. Search, build, validate, save, and export keep working. Images are best-effort.
+**Definition of done:** the Docker container is already running, RiftScribe is unreachable, and IndexedDB has a pool. Search, build, validate, save, and export keep working. Images are best-effort.
 
 There is no service worker. A hosted cold reload with the network off will fail to load the Next document and `/api/proxy`; that is accepted. First visit still needs the network to fill the cache.
 

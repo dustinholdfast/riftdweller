@@ -1,0 +1,11 @@
+services:
+  app:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    image: riftdweller:local
+    ports:
+      - "${PORT:-3000}:3000"
+    environment:
+      RIFTSCRIBE_BASE_URL: "${RIFTSCRIBE_BASE_URL:-https://riftscribe.gg}"
+    restart: unless-stopped

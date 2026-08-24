@@ -1,11 +1,14 @@
 import { describe, expect, it } from "vitest";
 import { indexCards } from "@/lib/cardPool";
 import {
-  collectionImportTemplate,
   collectionToText,
   parseCollectionJson,
   parseCollectionText,
 } from "@/lib/collection";
+import {
+  collectionImportTemplate,
+  parseCollectionSpreadsheet,
+} from "@/lib/collectionSpreadsheet";
 import {
   jinxDemoOgn,
   jinxDemoVen,
@@ -75,26 +78,60 @@ describe("collection text export/import", () => {
 });
 
 describe("collectionImportTemplate", () => {
-  it("writes a 0-qty line per printing that import skips", () => {
+  it("writes a CSV row per printing that import skips at quantity 0", () => {
     const file = collectionImportTemplate(
       [jinxDemoVen, jinxDemoOgn, recruitNx],
-      "text",
+      "csv",
     );
-    expect(file.filename).toBe("riftdweller-collection-template.txt");
-    expect(file.body).toContain("0 Jinx, Demolitionist (OGN #30)");
-    expect(file.body).toContain("0 Recruit (NX) (OGN #272)");
-    const parsed = parseCollectionText(file.body, pool);
+    expect(file.filename).toBe("riftdweller-collection-template.csv");
+    expect(file.body).toEqual(expect.any(String));
+    const parsed = parseCollectionSpreadsheet(file.body as string, pool);
+    expect(parsed.ok).toBe(true);
+    if (!parsed.ok) return;
     expect(parsed.owned).toEqual([]);
     expect(parsed.unknown).toBe(0);
     expect(parsed.ambiguous).toBe(0);
   });
 
-  it("JSON template strips zeros on parse", () => {
-    const file = collectionImportTemplate([jinxDemoOgn], "json");
-    expect(file.filename).toBe("riftdweller-collection-template.json");
-    const parsed = parseCollectionJson(file.body);
+  it("writes and reads a legacy XLS workbook", () => {
+    const file = collectionImportTemplate([jinxDemoOgn], "xls");
+    expect(file.filename).toBe("riftdweller-collection-template.xls");
+    expect(file.body).toBeInstanceOf(ArrayBuffer);
+    const parsed = parseCollectionSpreadsheet(file.body, pool);
     expect(parsed.ok).toBe(true);
-    if (parsed.ok) expect(parsed.value.owned).toEqual([]);
+    if (parsed.ok) expect(parsed.owned).toEqual([]);
+  });
+});
+
+describe("parseCollectionSpreadsheet", () => {
+  it("imports CSV rows by card id or printing columns and reports bad rows", () => {
+    const parsed = parseCollectionSpreadsheet(
+      [
+        "Quantity,Card Name,Set,Collector Number,Variant,Card ID",
+        `2,Wrong Name,XXX,999,,${jinxDemoOgn.id}`,
+        "1,Recruit (NX),OGN,272,,",
+        "1,Missing Card,OGN,999,,",
+        "0,Ignored,OGN,999,,",
+      ].join("\n"),
+      pool,
+    );
+    expect(parsed.ok).toBe(true);
+    if (!parsed.ok) return;
+    expect(parsed.owned).toEqual(
+      expect.arrayContaining([
+        { cardId: jinxDemoOgn.id, quantity: 2 },
+        { cardId: recruitNx.id, quantity: 1 },
+      ]),
+    );
+    expect(parsed.unknown).toBe(1);
+    expect(parsed.ambiguous).toBe(0);
+  });
+
+  it("rejects spreadsheets without quantity and printing identifiers", () => {
+    expect(parseCollectionSpreadsheet("Name,Count\nJinx,2", pool)).toEqual({
+      ok: false,
+      reason: "corrupt",
+    });
   });
 });
 
