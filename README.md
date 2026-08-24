@@ -14,11 +14,11 @@ Install [Docker Desktop](https://www.docker.com/products/docker-desktop/). No se
 docker compose up --build -d
 ```
 
-Open [http://localhost:3000](http://localhost:3000). The first visit crawls the public card list through the local `/api/proxy` route and stores it in IndexedDB (~1,180 cards). Later visits paint from that cache.
+Open [http://hermes:3006](http://hermes:3006) from another device on the network, or [http://localhost:3006](http://localhost:3006) directly on Hermes. The first visit crawls the public card list through the local `/api/proxy` route and stores it in IndexedDB (~1,180 cards). Later visits paint from that cache.
 
 | Command | What it does |
 | --- | --- |
-| `docker compose up --build -d` | Build and start Riftdweller |
+| `docker compose up --build -d` | Build and start Riftdweller on port 3006 |
 | `docker compose logs -f app` | Follow application logs |
 | `docker compose down` | Stop and remove the container |
 | `PORT=8080 docker compose up -d` | Serve on a different host port (macOS/Linux) |
@@ -49,7 +49,7 @@ Desktop and tablet use a split view: card browser on the left, five-zone deck pa
 
 ## Collection
 
-Open [http://localhost:3000/collection](http://localhost:3000/collection) (or use **Collection** in the header). This is a binder of **owned printings**, not a second deck.
+Open [http://hermes:3006/collection](http://hermes:3006/collection) (or use **Collection** in the header). This is a binder of **owned printings**, not a second deck.
 
 - Quantities are per card id (OGN vs VEN reprint vs alt-art). The builder rolls those up by name when it asks “do I own enough?”
 - An empty binder is **not tracking**. The builder stays green until you set at least one quantity. After that it warns only for names you have counted, plus a summary of the rest of the list. It never blocks adding cards.
